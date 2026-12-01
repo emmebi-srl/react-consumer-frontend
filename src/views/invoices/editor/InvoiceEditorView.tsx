@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, Chip, CircularProgress, Stack } from '@mui/material';
 import { format } from 'date-fns';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -74,11 +74,15 @@ const InvoiceEditorView = () => {
     return invoice ? fromInvoice(invoice) : null;
   }, [isNew, invoice, lookups, defaults]);
 
+  // The cards read the form with useWatch: they mount only after reset, otherwise the first render sees an empty form.
+  const [loadedValues, setLoadedValues] = useState<InvoiceFormValues | null>(null);
   useEffect(() => {
-    if (initialValues) form.reset(initialValues);
+    if (!initialValues) return;
+    form.reset(initialValues);
+    setLoadedValues(initialValues);
   }, [initialValues, form]);
 
-  const ready = !!initialValues;
+  const ready = !!initialValues && loadedValues === initialValues;
   const saving = createMutation.isPending || saveMutation.isPending;
   const canSave = isNew ? !!permission?.canInsert : !!permission?.canEdit;
   const lastInvoiceDate = defaults?.lastInvoiceDate
