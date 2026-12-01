@@ -26,9 +26,13 @@ interface Props {
 /** Amounts by VAT and totals while editing (the server recomputes them on save), like RefreshTotalsProducts. */
 const InvoiceTotalsCard: React.FC<Props> = ({ showCosts }) => {
   const { control } = useFormContext<InvoiceFormValues>();
-  const values = useWatch({ control }) as InvoiceFormValues;
+  // useWatch is partial until the form is reset: no rows yet means no totals.
+  const values = useWatch({ control }) as Partial<InvoiceFormValues>;
   const { data: lookups } = useInvoiceLookups();
-  const totals = useMemo(() => computeTotals(values, lookups?.vatTypes ?? []), [values, lookups]);
+  const totals = useMemo(
+    () => computeTotals({ ...(values as InvoiceFormValues), rows: values.rows ?? [] }, lookups?.vatTypes ?? []),
+    [values, lookups],
+  );
 
   return (
     <Card variant="outlined">
