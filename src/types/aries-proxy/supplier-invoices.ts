@@ -1,3 +1,5 @@
+import { VatType } from './invoices';
+
 export interface SupplierInvoiceList {
   supplierInvoices: SupplierInvoice[];
 }
@@ -155,6 +157,214 @@ export interface SupplierInvoice {
   paymentCondition?: PaymentCondition;
   activity?: ActivityType;
   products?: SupplierInvoiceProduct[];
+  shouldMoveDepot: boolean;
+  /** Includes "documents" and "vehicles", detail only. */
+  documents?: SupplierInvoiceDocument[];
+  vehicleIds?: number[];
+}
+
+/** DDT received from the supplier, or our DDT to the supplier (goods given back). */
+export type SupplierInvoiceDocumentType = 'received_ddt' | 'ddt';
+
+export interface SupplierInvoiceDocumentKey {
+  type: SupplierInvoiceDocumentType;
+  id: number;
+  year: number;
+}
+
+export interface SupplierInvoiceDocument extends SupplierInvoiceDocumentKey {
+  number?: string | null;
+  date?: number | null;
+  causal?: string | null;
+  address?: string | null;
+}
+
+/** fornfattura_articoli.tipo. */
+export const SUPPLIER_INVOICE_ROW_TYPE_NOTE = 'N';
+export const SUPPLIER_INVOICE_ROW_TYPE_NOTE_WITH_AMOUNT = '';
+export const SUPPLIER_INVOICE_ROW_TYPE_PRODUCT = '0';
+export const SUPPLIER_INVOICE_ROW_TYPE_REFERENCE = '?';
+export const SUPPLIER_INVOICE_ROW_TYPE_DDT = '+';
+
+export interface SupplierInvoiceRow {
+  type?: string | null;
+  productCode?: string | null;
+  description?: string | null;
+  supplierCode?: string | null;
+  serialNumber?: string | null;
+  quantity?: number | null;
+  unitOfMeasure?: string | null;
+  unitPrice?: number | null;
+  discount?: number | null;
+  vatRate?: number | null;
+  referenceId?: number | null;
+  referenceYear?: number | null;
+  noteId?: number | null;
+  anomalous: boolean;
+  repair: boolean;
+}
+
+export interface SupplierInvoiceLookups {
+  types: { id: number; name?: string | null; shouldMoveDepot: boolean }[];
+  causals: SupplierInvoiceCausal[];
+  vatTypes: VatType[];
+  paymentConditions: PaymentCondition[];
+  activities: ActivityType[];
+  vehicles: { id: number; plate?: string | null; name?: string | null }[];
+  warnCollectionCosts: boolean;
+}
+
+/** Uploaded file (base64 content), or received by SDICoop (receivedId). */
+export interface SupplierInvoiceEInvoiceFile {
+  fileName?: string;
+  content?: string;
+  receivedId?: string;
+  /** A file can have more than one invoice. */
+  bodyIndex: number;
+}
+
+export interface SupplierInvoiceEInvoicePreviewRequest extends SupplierInvoiceEInvoiceFile {
+  supplierId?: number;
+  /** Invoice being edited. */
+  invoiceId?: number;
+  invoiceYear?: number;
+}
+
+export interface SupplierInvoiceNewSupplier {
+  companyName?: string | null;
+  vatNumber?: string | null;
+  fiscalCode?: string | null;
+  address?: string | null;
+  streetNumber?: string | null;
+  postalCode?: string | null;
+  city?: string | null;
+  paymentConditionId?: number | null;
+}
+
+export interface SupplierInvoiceEInvoicePreview {
+  fileName: string;
+  bodiesCount: number;
+  bodyIndex: number;
+  supplierId?: number | null;
+  supplierName?: string | null;
+  newSupplier?: SupplierInvoiceNewSupplier | null;
+  supplierInvoiceCode: string;
+  invoiceDate: number;
+  typeId?: number | null;
+  annotations?: string | null;
+  /** Of the supplier. */
+  paymentConditionId?: number | null;
+  activity?: string | null;
+  btiVat?: number | null;
+  netTotal: number;
+  grossTotal: number;
+  rows: SupplierInvoiceRow[];
+  documents: SupplierInvoiceDocument[];
+  attachments: string[];
+  existingInvoiceId?: number | null;
+  existingInvoiceYear?: number | null;
+  warnings: string[];
+}
+
+export interface SupplierInvoiceReceived {
+  id: string;
+  fileName: string;
+  receivedAt: number;
+  supplierName?: string | null;
+  number?: string | null;
+  date?: number | null;
+  totalAmount?: number | null;
+  error?: string | null;
+}
+
+export interface SupplierInvoiceProductDefaults {
+  productCode: string;
+  description?: string | null;
+  supplierCode?: string | null;
+  unitOfMeasure?: string | null;
+  unitPrice: number;
+  discount: number;
+  supplierNetPrice?: number | null;
+  internalCost?: number | null;
+  internalPrice?: number | null;
+  lastCost?: number | null;
+}
+
+export interface SupplierInvoiceSaveRequest {
+  invoiceId: number | null;
+  year: number;
+  supplierId: number;
+  supplierInvoiceCode: string;
+  invoiceDate: string;
+  paymentConditionId: number;
+  causalId: number;
+  typeId: number;
+  activityName: string | null;
+  btiVat: number;
+  collectionCosts: number;
+  stampDuty: number;
+  transportCosts: number;
+  hasCollectionCostsVat: boolean;
+  hasStampDutyVat: boolean;
+  shouldMoveDepot: boolean;
+  annotations: string;
+  internalNote: string | null;
+  /** Typed totals, extra costs included; null = computed from the rows. */
+  netTotal: number | null;
+  grossTotal: number | null;
+  rows: SupplierInvoiceRow[];
+  vehicleIds: number[];
+  documentsToAdd: SupplierInvoiceDocumentKey[];
+  documentsToRemove: SupplierInvoiceDocumentKey[];
+  eInvoice: SupplierInvoiceEInvoiceFile | null;
+}
+
+export interface SupplierInvoiceSaveResult {
+  id: number;
+  year: number;
+  warnings: string[];
+}
+
+export interface SupplierInvoicePriceReviewItem {
+  productCode: string;
+  description?: string | null;
+  supplierCode?: string | null;
+  newCost: number;
+  currentCost?: number | null;
+  currentCostDate?: number | null;
+  isCostNewer: boolean;
+  currentPrice?: number | null;
+  markup?: number | null;
+  proposedPrice?: number | null;
+  needsCost: boolean;
+  needsPrice: boolean;
+}
+
+export interface SupplierInvoicePreferredSupplier {
+  productCode: string;
+  description?: string | null;
+  currentSupplierId?: number | null;
+  currentSupplier?: string | null;
+}
+
+export interface SupplierInvoicePriceReview {
+  prices: SupplierInvoicePriceReviewItem[];
+  preferredSuppliers: SupplierInvoicePreferredSupplier[];
+}
+
+export interface SupplierInvoicePriceDecision {
+  productCode: string;
+  cost?: number | null;
+  price?: number | null;
+  dismissCost: boolean;
+  dismissPrice: boolean;
+}
+
+export interface SupplierInvoiceAttachment {
+  id: number;
+  name: string;
+  format?: string | null;
+  description?: string | null;
 }
 
 export interface SupplierInvoiceProduct {

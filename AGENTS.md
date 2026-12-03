@@ -296,6 +296,14 @@ When extending system subscription flows:
 - `useCustomerInvoicesStatement` takes text and sender from the invoice settings (`statementEmailText`, `statementSenderEmail` matched to a user that can send), with the fixed text as fallback. `statementReplyToEmail` is not used: the email API has no reply-to.
 - Not ported: jobs.
 
+## Notes For Supplier Invoice Work
+
+- `src/views/supplier-invoices`: `list` (aside on click, editor on double click), `editor`, `received` ("Da importare", SDICoop), `payments` (`RouteConfig.SupplierInvoicePayments`, sidebar "Pagamenti Fornitori"), `periodic-configurations`.
+- `computeTotals` in `supplierInvoiceFormValues.ts` (tested) is the same computation as the server: change both. "Totali manuali" sends the typed totals.
+- DDTs: `documents` are the linked ones, `documentsToAdd` / `documentsToRemove` go with the save; use `addDocument` / `removeDocument`, never derive them from the rows.
+- After a save `useSupplierInvoicePriceReview` opens the price lists modal when there is something to ask; preferred suppliers only on create.
+- Payments are blocked while the editor has unsaved changes. Every payment mutation goes through `invalidateSupplierInvoicePayments`.
+
 ## Notes For Deadlines
 
 - `RouteConfig.Deadlines` (`deadlines`, `src/views/deadlines`, sidebar "Scadenze" in Operatività, `AriesModule.Systems`): system deadlines in two tabs, kept in the query string (`?tab=components`): "Controlli periodici" (`PeriodicChecksTable`, `system/periodic-check`, year + "solo da eseguire") and "Materiali in scadenza" (`ExpiringComponentsTable`, `system/component/expiring`, installed components up to a date, already expired ones included by default). Hooks `useSystemPeriodicChecks` / `useExpiringSystemComponents` in `proxies/aries-proxy/systems.ts`. Both are read-only lists: the checks and replacements are done with the reports.

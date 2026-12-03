@@ -15,6 +15,8 @@ export interface Supplier {
   supplierTypeId: number;
   supplierType?: string | null;
   supplierCode?: string | null;
+  vatId?: number | null;
+  activity?: string | null;
 }
 
 export interface SupplierSearchRequest {

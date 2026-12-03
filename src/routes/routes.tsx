@@ -66,6 +66,15 @@ const QuoteRevisionEditView = asyncComponent(() => import('../views/quotes/revis
 const QuoteLotEditView = asyncComponent(() => import('../views/quotes/lot-edit/QuoteLotEditView'));
 const ReportListView = asyncComponent(() => import('../views/reports/list/ReportListView'));
 const ReportEditView = asyncComponent(() => import('../views/reports/edit/ReportEditView'));
+const SupplierInvoiceEditorView = asyncComponent(
+  () => import('../views/supplier-invoices/editor/SupplierInvoiceEditorView'),
+);
+const SupplierInvoiceReceivedView = asyncComponent(
+  () => import('../views/supplier-invoices/received/SupplierInvoiceReceivedView'),
+);
+const SupplierInvoicePaymentsView = asyncComponent(
+  () => import('../views/supplier-invoices/payments/SupplierInvoicePaymentsView'),
+);
 const SupplierInvoiceListView = asyncComponent(() => import('../views/supplier-invoices/list/SupplierInvoiceListView'));
 const SupplierInvoicePeriodicConfigurationListView = asyncComponent(
   () => import('../views/supplier-invoices/periodic-configurations/SupplierInvoicePeriodicConfigurationListView'),
@@ -472,10 +481,42 @@ const routes: RouteObject[] = [
             ),
           },
           {
+            path: RouteConfig.SupplierInvoiceNew.template,
+            element: (
+              <ModuleGuard moduleId={AriesModule.SupplierInvoices}>
+                <SupplierInvoiceEditorView />
+              </ModuleGuard>
+            ),
+          },
+          {
+            path: RouteConfig.SupplierInvoiceReceived.template,
+            element: (
+              <ModuleGuard moduleId={AriesModule.SupplierInvoices}>
+                <SupplierInvoiceReceivedView />
+              </ModuleGuard>
+            ),
+          },
+          {
+            path: RouteConfig.SupplierInvoicePayments.template,
+            element: (
+              <ModuleGuard moduleId={AriesModule.SupplierInvoices}>
+                <SupplierInvoicePaymentsView />
+              </ModuleGuard>
+            ),
+          },
+          {
             path: RouteConfig.SupplierInvoicePeriodicConfigurationList.template,
             element: (
               <ModuleGuard moduleId={AriesModule.SupplierInvoices}>
                 <SupplierInvoicePeriodicConfigurationListView />
+              </ModuleGuard>
+            ),
+          },
+          {
+            path: RouteConfig.SupplierInvoiceDetail.template,
+            element: (
+              <ModuleGuard moduleId={AriesModule.SupplierInvoices}>
+                <SupplierInvoiceEditorView />
               </ModuleGuard>
             ),
           },

@@ -1,5 +1,20 @@
 import ariesServicesClient from '~/clients/aries-services-client';
 import {
+  SupplierInvoiceAttachment,
+  SupplierInvoiceDocument,
+  SupplierInvoiceDocumentKey,
+  SupplierInvoiceEInvoiceFile,
+  SupplierInvoiceEInvoicePreview,
+  SupplierInvoiceEInvoicePreviewRequest,
+  SupplierInvoiceLookups,
+  SupplierInvoiceNewSupplier,
+  SupplierInvoicePriceDecision,
+  SupplierInvoicePriceReview,
+  SupplierInvoiceProductDefaults,
+  SupplierInvoiceReceived,
+  SupplierInvoiceRow,
+  SupplierInvoiceSaveRequest,
+  SupplierInvoiceSaveResult,
   SupplierInvoiceCausalList,
   SupplierInvoiceList,
   SupplierInvoicePeriodicConfigurationCreateRequest,
@@ -64,3 +79,79 @@ export const updateSupplierInvoicePeriodicConfiguration = (
 export const deleteSupplierInvoicePeriodicConfiguration = (id: number) => {
   return ariesServicesClient.delete(`supplier-invoice/periodic-configuration/${id}`);
 };
+
+const invoicePath = (year: number, id: number) => `supplier-invoice/${year}/${id}`;
+
+export const getSupplierInvoiceLookups = () =>
+  ariesServicesClient.get<SupplierInvoiceLookups>('supplier-invoice/lookups');
+
+export const getSupplierInvoiceProductDefaults = (productCode: string, supplierId?: number) =>
+  ariesServicesClient.get<SupplierInvoiceProductDefaults>('supplier-invoice/product-defaults', {
+    params: { productCode, supplierId },
+  });
+
+export const createSupplierInvoice = (data: SupplierInvoiceSaveRequest) =>
+  ariesServicesClient.post<SupplierInvoiceSaveResult>('supplier-invoice', data);
+
+export const saveSupplierInvoice = (year: number, id: number, data: SupplierInvoiceSaveRequest) =>
+  ariesServicesClient.put<SupplierInvoiceSaveResult>(invoicePath(year, id), data);
+
+export const deleteSupplierInvoice = (year: number, id: number) => ariesServicesClient.delete(invoicePath(year, id));
+
+export const saveSupplierInvoiceSettings = (warnCollectionCosts: boolean) =>
+  ariesServicesClient.put('supplier-invoice/settings', undefined, { params: { warnCollectionCosts } });
+
+export const getSupplierInvoicePriceReview = (year: number, id: number) =>
+  ariesServicesClient.get<SupplierInvoicePriceReview>(`${invoicePath(year, id)}/price-review`);
+
+export const applySupplierInvoicePriceReview = (
+  year: number,
+  id: number,
+  data: { prices: SupplierInvoicePriceDecision[]; preferredProductCodes: string[] },
+) => ariesServicesClient.post(`${invoicePath(year, id)}/price-review`, data);
+
+/** DDTs of the supplier still to invoice. */
+export const getSupplierInvoiceAvailableDocuments = (supplierId: number) =>
+  ariesServicesClient.get<{ documents: SupplierInvoiceDocument[] }>('supplier-invoice/available-documents', {
+    params: { supplierId },
+  });
+
+/** Rows of a DDT: nothing is saved. */
+export const importSupplierInvoiceDocument = (
+  data: SupplierInvoiceDocumentKey & { onlyReference: boolean; vatRate: number | null },
+) =>
+  ariesServicesClient.post<{ document: SupplierInvoiceDocument; rows: SupplierInvoiceRow[] }>(
+    'supplier-invoice/import-document',
+    data,
+  );
+
+export const previewSupplierEInvoice = (data: SupplierInvoiceEInvoicePreviewRequest) =>
+  ariesServicesClient.post<SupplierInvoiceEInvoicePreview>('supplier-invoice/e-invoice/preview', data);
+
+export const getReceivedSupplierEInvoices = () =>
+  ariesServicesClient.get<{ invoices: SupplierInvoiceReceived[] }>('supplier-invoice/e-invoice/received');
+
+export const createSupplierForInvoice = (data: SupplierInvoiceNewSupplier) =>
+  ariesServicesClient.post<{ id: number }>('supplier-invoice/supplier', data);
+
+/** Archived PDF, the same file of the Delphi client. */
+export const getSupplierInvoicePdf = (year: number, id: number) =>
+  ariesServicesClient.get<ArrayBuffer>(`${invoicePath(year, id)}/pdf`, { responseType: 'arraybuffer' });
+
+export const uploadSupplierInvoicePdf = (year: number, id: number, file: File) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return ariesServicesClient.post(`${invoicePath(year, id)}/pdf`, formData);
+};
+
+export const getSupplierInvoiceAttachments = (year: number, id: number) =>
+  ariesServicesClient.get<{ attachments: SupplierInvoiceAttachment[] }>(`${invoicePath(year, id)}/attachments`);
+
+export const getSupplierInvoiceAttachment = (year: number, id: number, attachmentId: number) =>
+  ariesServicesClient.get<ArrayBuffer>(`${invoicePath(year, id)}/attachments/${attachmentId}`, {
+    responseType: 'arraybuffer',
+  });
+
+/** "Aggiorna allegati" from the e-invoice file. */
+export const updateSupplierInvoiceAttachments = (year: number, id: number, data: SupplierInvoiceEInvoiceFile) =>
+  ariesServicesClient.post(`${invoicePath(year, id)}/attachments`, data);
