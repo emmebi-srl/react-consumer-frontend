@@ -41,7 +41,7 @@ export const jsonObjToApiObj = (jsonObj: unknown, exceptedFields: string[] = [])
   if (!jsonObj || (!_isObject(jsonObj) && !_isArray(jsonObj))) return jsonObj;
 
   if (_isArray(jsonObj)) {
-    return jsonObj.map((item) => apiObjToJsonObj(item, exceptedFields));
+    return jsonObj.map((item) => jsonObjToApiObj(item, exceptedFields));
   }
 
   return Object.entries(jsonObj).reduce(
