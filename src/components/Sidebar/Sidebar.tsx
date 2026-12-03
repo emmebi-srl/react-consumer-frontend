@@ -30,6 +30,7 @@ import RequestQuoteOutlined from '@mui/icons-material/RequestQuoteOutlined';
 import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
 import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
+import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined';
 import ReceiptOutlined from '@mui/icons-material/ReceiptOutlined';
 import AlternateEmailOutlined from '@mui/icons-material/AlternateEmailOutlined';
 import MailOutlined from '@mui/icons-material/MailOutlined';
@@ -130,6 +131,12 @@ const sections: SidebarSection[] = [
         label: 'Fatture Fornitori',
         path: RouteConfig.SupplierInvoiceList.buildLink(),
         icon: <ReceiptLongOutlined />,
+        moduleId: AriesModule.SupplierInvoices,
+      },
+      {
+        label: 'Pagamenti Fornitori',
+        path: RouteConfig.SupplierInvoicePayments.buildLink(),
+        icon: <PaymentsOutlined />,
         moduleId: AriesModule.SupplierInvoices,
       },
     ],

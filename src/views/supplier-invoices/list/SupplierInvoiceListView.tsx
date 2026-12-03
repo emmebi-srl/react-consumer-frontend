@@ -7,7 +7,6 @@ import DataTableContainer from '~/components/Table/DataTableContainer';
 import DataTable from '~/components/Table/DataTable';
 import DataTableHead from '~/components/Table/DataTableHead';
 import DataTableBody from '~/components/Table/DataTableBody';
-import DataTableRow from '~/components/Table/DataTableRow';
 import ScrollToTopButton from '~/components/Table/ScrollToTopButton';
 import { MainLabel, SecondaryLabel } from '~/components/Table/TableLabels';
 import SplitLayout from '~/components/Layout/SplitLayout';
@@ -17,14 +16,16 @@ import { SupplierInvoice, SUPPLIER_INVOICE_OPEN_STATUS_IDS } from '~/types/aries
 import { getStringDateByUnixtimestamp } from '~/utils/datetime-utils';
 import { formatMoney } from '~/utils/money';
 import SupplierInvoiceBar from './components/SupplierInvoiceBar';
+import SupplierInvoiceAside from './components/SupplierInvoiceAside';
 import SupplierInvoiceTableHeading from './components/SupplierInvoiceTableHeading';
-import { useFilterState } from './state';
+import SupplierInvoiceTableRow from './components/SupplierInvoiceTableRow';
+import { useFilterState, useIsSidebarOpen } from './state';
 
 const SupplierInvoiceTableComponents: TableComponents<SupplierInvoice> = {
   Table: DataTable,
   TableHead: DataTableHead,
   TableBody: DataTableBody,
-  TableRow: DataTableRow,
+  TableRow: ({ item, ...props }) => <SupplierInvoiceTableRow item={item} {...props} />,
 };
 
 const formatCurrency = (value: number) => formatMoney({ amount: value.toString(), currency: 'EUR' });
@@ -68,6 +69,7 @@ const SupplierInvoiceTableRowContent: React.FC<{ invoice: SupplierInvoice }> = (
 
 const SupplierInvoiceListView = () => {
   const filters = useFilterState();
+  const isSidebarOpen = useIsSidebarOpen();
   const virtuoso = useRef<TableVirtuosoHandle>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [topReached, setTopReached] = useState(true);
@@ -90,7 +92,7 @@ const SupplierInvoiceListView = () => {
 
   return (
     <SplitLayout>
-      <SplitMain ref={scrollerRef}>
+      <SplitMain sidebarOpen={isSidebarOpen} ref={scrollerRef}>
         <PageContainer>
           <Stack spacing={3}>
             <SupplierInvoiceTabs onRefresh={() => invoicesQuery.refetch()} refreshing={invoicesQuery.isFetching} />
@@ -128,6 +130,7 @@ const SupplierInvoiceListView = () => {
             </DataTableContainer>
           </Stack>
         </PageContainer>
+        <SupplierInvoiceAside />
       </SplitMain>
     </SplitLayout>
   );

@@ -292,6 +292,14 @@ When extending system subscription flows:
 - "Raggruppa" menu of `InvoiceRowsCard` (`groupRows` / `groupSystems`, tested): documenti, rapporti, documenti selezionati (`InvoiceGroupDocumentsDialog`) become one `R` row (quantity 1, price = sum of the row totals, cost = total cost, discount 0: Delphi summed unit costs and re-applied the header discount); "impianti" turns the `I` rows into one note (same system: its description; same destination: the address). Documents stay linked. Kits of an imported DDT: the editor asks whether to use `kit_descriptions` (RTF). Reports with material and no DDT (`reports_without_ddt`): the new DDT opens in another tab as `ddts/new?customerId=&customerName=&reportId=&reportYear=` (`DdtEditorView` presets the customer, `DdtDocumentsCard` imports the report once); the import dialog refetches on open.
 - Not ported: jobs.
 
+## Notes For Supplier Invoice Work
+
+- `src/views/supplier-invoices`: `list` (aside on click, editor on double click), `editor`, `received` ("Da importare", SDICoop), `payments` (`RouteConfig.SupplierInvoicePayments`, sidebar "Pagamenti Fornitori"), `periodic-configurations`.
+- `computeTotals` in `supplierInvoiceFormValues.ts` (tested) is the same computation as the server: change both. "Totali manuali" sends the typed totals.
+- DDTs: `documents` are the linked ones, `documentsToAdd` / `documentsToRemove` go with the save; use `addDocument` / `removeDocument`, never derive them from the rows.
+- After a save `useSupplierInvoicePriceReview` opens the price lists modal when there is something to ask; preferred suppliers only on create.
+- Payments are blocked while the editor has unsaved changes. Every payment mutation goes through `invalidateSupplierInvoicePayments`.
+
 ## Notes For Deadlines
 
 - `RouteConfig.Deadlines` (`deadlines`, `src/views/deadlines`, sidebar "Scadenze" in Operatività, `AriesModule.Systems`): system deadlines in two tabs, kept in the query string (`?tab=components`): "Controlli periodici" (`PeriodicChecksTable`, `system/periodic-check`, year + "solo da eseguire") and "Materiali in scadenza" (`ExpiringComponentsTable`, `system/component/expiring`, installed components up to a date, already expired ones included by default). Hooks `useSystemPeriodicChecks` / `useExpiringSystemComponents` in `proxies/aries-proxy/systems.ts`. Both are read-only lists: the checks and replacements are done with the reports.
