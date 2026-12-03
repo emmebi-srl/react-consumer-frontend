@@ -139,6 +139,12 @@ const sections: SidebarSection[] = [
         icon: <ReceiptLongOutlined />,
         moduleId: AriesModule.SupplierInvoices,
       },
+      {
+        label: 'Pagamenti Fornitori',
+        path: RouteConfig.SupplierInvoicePayments.buildLink(),
+        icon: <PaymentsOutlined />,
+        moduleId: AriesModule.SupplierInvoices,
+      },
     ],
   },
   {

@@ -1,5 +1,16 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  applySupplierInvoicePriceReview,
+  createSupplierInvoice,
+  deleteSupplierInvoice,
+  getReceivedSupplierEInvoices,
+  getSupplierInvoiceAttachments,
+  getSupplierInvoiceAvailableDocuments,
+  getSupplierInvoiceLookups,
+  saveSupplierInvoice,
+  saveSupplierInvoiceSettings,
+  updateSupplierInvoiceAttachments,
+  uploadSupplierInvoicePdf,
   createSupplierInvoicePeriodicConfiguration,
   deleteSupplierInvoicePeriodicConfiguration,
   getSupplierInvoiceById,
@@ -12,6 +23,9 @@ import {
   updateSupplierInvoicePeriodicConfiguration,
 } from './api/supplier-invoices';
 import {
+  SupplierInvoiceEInvoiceFile,
+  SupplierInvoicePriceDecision,
+  SupplierInvoiceSaveRequest,
   SupplierInvoicePeriodicConfigurationCreateRequest,
   SupplierInvoicePeriodicConfigurationSearchRequest,
   SupplierInvoicePeriodicConfigurationUpdateRequest,
@@ -25,6 +39,10 @@ export const SupplierInvoiceQueryKeys = {
   search: (params: SupplierInvoiceSearchRequest) => ['SupplierInvoices', 'search', params] as const,
   metadata: (params: SupplierInvoiceSearchRequest) => ['SupplierInvoices', 'metadata', params] as const,
   byId: (year: number, id: number) => ['SupplierInvoice', year, id] as const,
+  lookups: ['SupplierInvoiceLookups'] as const,
+  received: ['SupplierInvoices', 'received'] as const,
+  availableDocuments: (supplierId: number) => ['SupplierInvoices', 'availableDocuments', supplierId] as const,
+  attachments: (year: number, id: number) => ['SupplierInvoice', year, id, 'attachments'] as const,
   statuses: ['SupplierInvoiceStatuses'] as const,
   types: ['SupplierInvoiceTypes'] as const,
   causals: ['SupplierInvoiceCausals'] as const,
@@ -173,3 +191,79 @@ export const useDeleteSupplierInvoicePeriodicConfiguration = () => {
       ]),
   });
 };
+
+export const useSupplierInvoiceLookups = () =>
+  useQuery({
+    queryKey: SupplierInvoiceQueryKeys.lookups,
+    queryFn: async () => (await getSupplierInvoiceLookups()).data,
+    staleTime: 5 * 60 * 1000,
+  });
+
+export const useSupplierInvoiceAvailableDocuments = (supplierId: number) =>
+  useQuery({
+    queryKey: SupplierInvoiceQueryKeys.availableDocuments(supplierId),
+    queryFn: async () => (await getSupplierInvoiceAvailableDocuments(supplierId)).data.documents,
+    refetchOnMount: 'always',
+  });
+
+export const useReceivedSupplierEInvoices = () =>
+  useQuery({
+    queryKey: SupplierInvoiceQueryKeys.received,
+    queryFn: async () => (await getReceivedSupplierEInvoices()).data.invoices,
+  });
+
+export const useSupplierInvoiceAttachments = (year: number, id: number) =>
+  useQuery({
+    queryKey: SupplierInvoiceQueryKeys.attachments(year, id),
+    queryFn: async () => (await getSupplierInvoiceAttachments(year, id)).data.attachments,
+  });
+
+/** An invoice changes lists, details, installments, dashboard, product prices and the DDTs to invoice. */
+const invalidateInvoices = (queryClient: QueryClient) =>
+  Promise.all(
+    [['SupplierInvoices'], ['SupplierInvoice'], ['SupplierInvoiceInstallments'], SupplierInvoiceQueryKeys.lookups].map(
+      (queryKey) => queryClient.invalidateQueries({ queryKey }),
+    ),
+  );
+
+const useInvoiceMutation = <T, R>(mutationFn: (args: T) => Promise<R>) => {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn, onSuccess: () => invalidateInvoices(queryClient) });
+};
+
+export const useCreateSupplierInvoice = () =>
+  useInvoiceMutation(async (data: SupplierInvoiceSaveRequest) => (await createSupplierInvoice(data)).data);
+
+export const useSaveSupplierInvoice = () =>
+  useInvoiceMutation(
+    async ({ year, id, data }: { year: number; id: number; data: SupplierInvoiceSaveRequest }) =>
+      (await saveSupplierInvoice(year, id, data)).data,
+  );
+
+export const useDeleteSupplierInvoice = () =>
+  useInvoiceMutation(({ year, id }: { year: number; id: number }) => deleteSupplierInvoice(year, id));
+
+export const useApplySupplierInvoicePriceReview = () =>
+  useInvoiceMutation(
+    ({
+      year,
+      id,
+      data,
+    }: {
+      year: number;
+      id: number;
+      data: { prices: SupplierInvoicePriceDecision[]; preferredProductCodes: string[] };
+    }) => applySupplierInvoicePriceReview(year, id, data),
+  );
+
+export const useUploadSupplierInvoicePdf = () =>
+  useInvoiceMutation(({ year, id, file }: { year: number; id: number; file: File }) =>
+    uploadSupplierInvoicePdf(year, id, file),
+  );
+
+export const useUpdateSupplierInvoiceAttachments = () =>
+  useInvoiceMutation(({ year, id, data }: { year: number; id: number; data: SupplierInvoiceEInvoiceFile }) =>
+    updateSupplierInvoiceAttachments(year, id, data),
+  );
+
+export const useSaveSupplierInvoiceSettings = () => useInvoiceMutation(saveSupplierInvoiceSettings);

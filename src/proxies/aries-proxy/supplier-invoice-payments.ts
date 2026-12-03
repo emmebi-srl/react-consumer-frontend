@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSupplierInvoicePayment, saveSupplierInvoicePayment } from './api/supplier-invoice-payments';
-import { DashboardQueryKeys } from './dashboard';
+import { invalidateSupplierInvoicePayments } from './supplier-invoice-installments';
 import { SupplierInvoicePaymentSaveRequest } from '~/types/aries-proxy/supplier-invoice-payments';
 
 export const SupplierInvoicePaymentQueryKeys = {
@@ -33,12 +33,6 @@ export const useSaveSupplierInvoicePayment = () => {
     }) => {
       await saveSupplierInvoicePayment(year, id, paymentId, request);
     },
-    onSuccess: (_data, args) =>
-      Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: SupplierInvoicePaymentQueryKeys.byKey(args.year, args.id, args.paymentId),
-        }),
-        queryClient.invalidateQueries({ queryKey: DashboardQueryKeys.all }),
-      ]),
+    onSuccess: () => invalidateSupplierInvoicePayments(queryClient),
   });
 };
