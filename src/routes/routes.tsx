@@ -54,6 +54,7 @@ const DdtEditorView = asyncComponent(() => import('../views/ddts/editor/DdtEdito
 const DdtSettingsView = asyncComponent(() => import('../views/ddts/settings/DdtSettingsView'));
 const InvoiceListView = asyncComponent(() => import('../views/invoices/list/InvoiceListView'));
 const InvoiceEditorView = asyncComponent(() => import('../views/invoices/editor/InvoiceEditorView'));
+const InvoicePaymentsView = asyncComponent(() => import('../views/invoices/payments/InvoicePaymentsView'));
 const InvoiceSettingsView = asyncComponent(() => import('../views/invoices/settings/InvoiceSettingsView'));
 const TicketListView = asyncComponent(() => import('../views/tickets/list/TicketListView'));
 const TicketEditorView = asyncComponent(() => import('../views/tickets/editor/TicketEditorView'));
@@ -335,6 +336,14 @@ const routes: RouteObject[] = [
             element: (
               <ModuleGuard moduleId={AriesModule.Invoices}>
                 <InvoiceSettingsView />
+              </ModuleGuard>
+            ),
+          },
+          {
+            path: RouteConfig.InvoicePayments.template,
+            element: (
+              <ModuleGuard moduleId={AriesModule.Invoices}>
+                <InvoicePaymentsView />
               </ModuleGuard>
             ),
           },

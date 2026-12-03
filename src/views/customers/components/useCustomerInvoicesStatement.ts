@@ -1,16 +1,19 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import EmailComposeModal from '~/components/Modals/EmailComposeModal';
 import PdfPreviewModal from '~/components/Modals/PdfPreviewModal';
 import useSnackbar from '~/hooks/useSnackbar';
 import { useModal } from '~/modals/Modal';
 import { getCustomerById, getCustomerInvoicesStatementPdf } from '~/proxies/aries-proxy/api/customers';
+import { getInvoiceSettings } from '~/proxies/aries-proxy/api/invoices';
+import { InvoiceInstallmentQueryKeys } from '~/proxies/aries-proxy/invoice-installments';
 import { useModulePermission } from '~/proxies/aries-proxy/users';
 import { CustomerContact } from '~/types/aries-proxy/customers';
 import { EmailDocumentType } from '~/types/aries-proxy/emails';
 import { AriesModule } from '~/types/aries-proxy/users';
 import { getApiErrorMessage } from '~/utils/api-error-utils';
 
-// Same subject and text as the Delphi statement email (fpromemoria_mail).
+// Same subject and text as the Delphi statement email (fpromemoria_mail), when the invoice settings have no text.
 const SUBJECT = 'ESTRATTO CONTO ELETTRONICO';
 const BODY = 'Gentile cliente,\n\nIn allegato il vostro estratto conto in versione elettronica.';
 
@@ -31,6 +34,25 @@ export const getStatementRecipients = (contacts: CustomerContact[]) => {
   return { to: splitEmails(main?.email).join('; '), isFallback: true };
 };
 
+/** Suggestion only: without an answer the email can still be written. */
+export const loadStatementRecipients = async (customerId: number) => {
+  try {
+    const customer = (await getCustomerById(customerId, { includes: 'contacts' })).data.customers.at(0);
+    return getStatementRecipients(customer?.contacts ?? []);
+  } catch {
+    return { to: '', isFallback: true };
+  }
+};
+
+/** Text and sender of "Estratto conto" in the invoice settings; null without access to the invoices module. */
+const loadSettings = async () => {
+  try {
+    return (await getInvoiceSettings()).data;
+  } catch {
+    return null;
+  }
+};
+
 const getFileName = () => {
   const today = new Date();
   const pad = (value: number) => String(value).padStart(2, '0');
@@ -45,6 +67,7 @@ const getFileName = () => {
 const useCustomerInvoicesStatement = (customerId: number, companyName: string) => {
   const modal = useModal();
   const snackbar = useSnackbar();
+  const queryClient = useQueryClient();
   const { permission: emailPermission } = useModulePermission(AriesModule.Emails);
   const [busy, setBusy] = useState(false);
   const canSend = !!emailPermission?.canInsert;
@@ -53,29 +76,26 @@ const useCustomerInvoicesStatement = (customerId: number, companyName: string) =
     new Blob([(await getCustomerInvoicesStatementPdf(customerId)).data], { type: 'application/pdf' });
 
   const openEmail = async (pdf: Blob) => {
-    let recipients = { to: '', isFallback: true };
-    try {
-      const customer = (await getCustomerById(customerId, { includes: 'contacts' })).data.customers.at(0);
-      recipients = getStatementRecipients(customer?.contacts ?? []);
-    } catch {
-      // The address is only a suggestion: the email can still be written.
-    }
+    const [recipients, settings] = await Promise.all([loadStatementRecipients(customerId), loadSettings()]);
     if (recipients.isFallback) {
       snackbar.warning(
         'Il cliente non ha un contatto di fatturazione: è proposto il contatto principale. ' +
           "Segna il contatto di fatturazione per l'invio mensile automatico.",
       );
     }
-    modal.showModal({
+    const result = await modal.showModal({
       component: EmailComposeModal,
       props: {
         initialTo: recipients.to,
         initialSubject: SUBJECT,
-        initialBody: BODY,
+        initialBody: settings?.statementEmailText?.trim() || BODY,
+        initialSenderEmail: settings?.statementSenderEmail,
         initialFiles: [new File([pdf], getFileName(), { type: 'application/pdf' })],
         document: { type: EmailDocumentType.CustomerInvoicesStatement, id: String(customerId) },
       },
     });
+    // The server recorded the communications of the installments.
+    if (result.action === 'SENT') void queryClient.invalidateQueries({ queryKey: InvoiceInstallmentQueryKeys.all });
   };
 
   const run = async (action: (pdf: Blob) => Promise<void>) => {
