@@ -37,6 +37,8 @@ interface EmailComposeModalProps extends Omit<ModalProps, 'closeModal'> {
   /** Text before the signature. */
   initialBody?: string;
   initialFiles?: File[];
+  /** Address of the proposed sender, when a user that can send has it; otherwise the current user. */
+  initialSenderEmail?: string | null;
   /** Document the email sends: stored on the email, and the server applies its send effects. */
   document?: EmailDocument;
   closeModal: (props?: { action: 'CLOSE' } | { action: 'SENT' }) => void;
@@ -75,6 +77,7 @@ const EmailComposeModal = ({
   initialSubject = '',
   initialBody = '',
   initialFiles,
+  initialSenderEmail,
   document: emailDocument,
 }: EmailComposeModalProps) => {
   const snackbar = useSnackbar();
@@ -132,7 +135,11 @@ const EmailComposeModal = ({
   useEffect(() => {
     if (initialized.current || !senders.length || (isForward && !forwarded)) return;
     initialized.current = true;
+    const senderEmail = initialSenderEmail?.trim().toLowerCase();
     const sender =
+      (senderEmail
+        ? senders.find((item) => item.canSend && item.email?.trim().toLowerCase() === senderEmail)
+        : undefined) ??
       senders.find((item) => item.id === currentUserId && item.canSend) ??
       senders.find((item) => item.canSend) ??
       senders.at(0);
@@ -150,7 +157,7 @@ const EmailComposeModal = ({
       pec: false,
       readConfirmation: sender.readConfirmation,
     });
-  }, [senders, forwarded, isForward, reset, currentUserId, initialTo, initialSubject, initialBody]);
+  }, [senders, forwarded, isForward, reset, currentUserId, initialTo, initialSubject, initialBody, initialSenderEmail]);
 
   // Changing sender swaps the signature and the read confirmation default, like CmbBoxSenderCloseUp.
   useEffect(() => {

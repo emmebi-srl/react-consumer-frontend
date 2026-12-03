@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Chip, CircularProgress, Stack } from '@mui/material';
+import { Alert, Card, CardContent, Chip, CircularProgress, Stack } from '@mui/material';
 import { format } from 'date-fns';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -26,6 +26,7 @@ import { getApiErrorMessage } from '~/utils/api-error-utils';
 import { getDateByUnixtimestamp } from '~/utils/datetime-utils';
 import InvoiceActions from '../components/InvoiceActions';
 import { formatInvoiceNumber } from '../list/state';
+import InvoiceInstallmentsSection from '../payments/components/InvoiceInstallmentsSection';
 import InvoiceBankCard from './components/InvoiceBankCard';
 import InvoiceHeaderCard from './components/InvoiceHeaderCard';
 import InvoiceNotesCard from './components/InvoiceNotesCard';
@@ -257,6 +258,21 @@ const InvoiceEditorView = () => {
               <InvoiceTotalsCard showCosts={!!permission?.canTotals} />
               <InvoiceBankCard />
               <InvoiceNotesCard />
+              {invoice && !invoice.isPreinvoice ? (
+                <Card variant="outlined">
+                  <CardContent>
+                    <InvoiceInstallmentsSection
+                      year={invoice.year}
+                      id={invoice.id}
+                      customerId={invoice.customerId}
+                      customerName={invoice.customerName ?? ''}
+                      disabledReason={
+                        form.formState.isDirty ? 'Salva le modifiche della fattura per gestire i pagamenti.' : undefined
+                      }
+                    />
+                  </CardContent>
+                </Card>
+              ) : null}
             </>
           )}
 

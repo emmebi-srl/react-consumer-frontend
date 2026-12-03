@@ -23,6 +23,7 @@ import { AriesModule } from '~/types/aries-proxy/users';
 import { getStringDateByUnixtimestamp } from '~/utils/datetime-utils';
 import { formatMoney, newMoney } from '~/utils/money';
 import InvoiceActions from '../../components/InvoiceActions';
+import InvoiceInstallmentsSection from '../../payments/components/InvoiceInstallmentsSection';
 import { formatDestination, invoiceDocumentLabel, rowTaxableAmount, toText } from '../../invoiceHelpers';
 import { parseInvoiceSelectionId, useActiveId, useIsSidebarOpen, useResetSelection } from '../state';
 
@@ -202,6 +203,18 @@ const InvoiceDetails: React.FC<{ invoice: Invoice }> = ({ invoice }) => {
           Costo {toEuro(invoice.totalCost)} · Margine {toEuro(invoice.taxableAmount - invoice.totalCost)}
         </Typography>
       ) : null}
+
+      {invoice.isPreinvoice ? null : (
+        <>
+          <Divider />
+          <InvoiceInstallmentsSection
+            year={invoice.year}
+            id={invoice.id}
+            customerId={invoice.customerId}
+            customerName={invoice.customerName ?? ''}
+          />
+        </>
+      )}
 
       {invoice.documents?.length ? (
         <>
