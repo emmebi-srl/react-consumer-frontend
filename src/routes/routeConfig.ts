@@ -79,6 +79,7 @@ export const RouteConfig = {
   InvoiceNew: defineRoute('invoices/new'),
   InvoiceSettings: defineRoute('invoices/settings'),
   InvoiceDetail: defineRoute('invoices/:year/:invoiceId'),
+  InvoicePayments: defineRoute('invoice-payments'),
   TicketList: defineRoute('tickets'),
   TicketNew: defineRoute('tickets/new'),
   TicketDetail: defineRoute('tickets/:ticketId'),
