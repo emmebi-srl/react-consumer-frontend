@@ -1,5 +1,5 @@
 import { MouseEvent, useState } from 'react';
-import { Code, ContentCopy, Delete, Edit, MoreVert, PictureAsPdf, Receipt } from '@mui/icons-material';
+import { Code, ContentCopy, Delete, Edit, MoreVert, PictureAsPdf, Preview, Receipt, Send } from '@mui/icons-material';
 import { Button, CircularProgress, Divider, ListItemIcon, ListItemText, Menu, MenuItem, Stack } from '@mui/material';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import ConfirmationModal from '~/components/Modals/ConfirmationModal';
@@ -12,6 +12,7 @@ import {
   useDeleteInvoice,
   useInvoiceEditorDefaults,
   usePromoteInvoice,
+  useSdICoopStatus,
   useSetInvoiceFlags,
 } from '~/proxies/aries-proxy/invoices';
 import { useModulePermission } from '~/proxies/aries-proxy/users';
@@ -20,6 +21,9 @@ import { INVOICE_SENT_TYPES, Invoice } from '~/types/aries-proxy/invoices';
 import { AriesModule } from '~/types/aries-proxy/users';
 import { getApiErrorMessage } from '~/utils/api-error-utils';
 import { formatInvoiceNumber } from '../list/state';
+import InvoiceSdIPreviewModal from '../sdi/InvoiceSdIPreviewModal';
+import InvoiceSdISendModal from '../sdi/InvoiceSdISendModal';
+import { downloadXml } from '../sdi/xmlDownload';
 import InvoicePromoteModal from './InvoicePromoteModal';
 
 interface Props {
@@ -50,6 +54,34 @@ const InvoiceActions: React.FC<Props> = ({ invoice, showEdit, onDeleted }) => {
     cloneMutation.isPending || promoteMutation.isPending || flagsMutation.isPending || deleteMutation.isPending;
 
   const [working, setWorking] = useState<'pdf' | 'xml' | null>(null);
+  // Only installations with a SDICoop channel send from Aries; PA invoices are refused by the server (signature).
+  const sdiCoopQuery = useSdICoopStatus({
+    enabled: !!permission?.canPrint && !invoice.isPreinvoice,
+    staleTime: 5 * 60 * 1000,
+  });
+  const sdiEnabled = !!sdiCoopQuery.data?.enabled && !invoice.isPreinvoice;
+  const hasDdts = !!invoice.documents?.some((document) => document.type === 'ddt');
+
+  const sdiPreview = () =>
+    modal.showModal({
+      component: InvoiceSdIPreviewModal,
+      props: { year: invoice.year, id: invoice.id, title: label },
+    });
+
+  const sdiSend = async () => {
+    const answer = await modal.showModal({
+      component: InvoiceSdISendModal,
+      props: {
+        year: invoice.year,
+        id: invoice.id,
+        title: label,
+        sentType: invoice.sentType,
+        hasDdts,
+        testEnvironmentEnabled: !!sdiCoopQuery.data?.testEnvironmentEnabled,
+      },
+    });
+    if (answer.action === 'SENT') snackbar.success(`${label} inviata al SdI`);
+  };
 
   const closeMenu = () => setMenuAnchor(null);
 
@@ -71,7 +103,7 @@ const InvoiceActions: React.FC<Props> = ({ invoice, showEdit, onDeleted }) => {
   /** Delphi PrintEInvoice: asks whether to attach the DDTs, then the XML is downloaded (and saved in the invoice folder). */
   const eInvoice = async () => {
     let attachDdts = false;
-    if (invoice.documents?.some((document) => document.type === 'ddt')) {
+    if (hasDdts) {
       const answer = await modal.showModal({
         component: ConfirmationModal,
         props: { title: 'Fattura elettronica', text: 'Allegare i DDT alla fattura elettronica?' },
@@ -81,12 +113,7 @@ const InvoiceActions: React.FC<Props> = ({ invoice, showEdit, onDeleted }) => {
     setWorking('xml');
     try {
       const result = (await createEInvoice(invoice.year, invoice.id, attachDdts)).data;
-      const url = URL.createObjectURL(new Blob([result.xml], { type: 'application/xml' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = result.fileName;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadXml(result.fileName, result.xml);
       result.warnings.forEach((warning) => snackbar.warning(warning));
       snackbar.success(
         result.savedPath ? `Fattura elettronica creata e salvata in ${result.savedPath}` : 'Fattura elettronica creata',
@@ -200,6 +227,16 @@ const InvoiceActions: React.FC<Props> = ({ invoice, showEdit, onDeleted }) => {
         >
           Fattura elettronica
         </Button>
+      ) : null}
+      {permission?.canPrint && sdiEnabled ? (
+        <>
+          <Button variant="outlined" startIcon={<Preview />} onClick={() => void sdiPreview()} disabled={!!working}>
+            Anteprima SdI
+          </Button>
+          <Button variant="outlined" startIcon={<Send />} onClick={() => void sdiSend()} disabled={!!working}>
+            Invia al SdI
+          </Button>
+        </>
       ) : null}
       {invoice.isPreinvoice && permission?.canEdit ? (
         <Button variant="outlined" startIcon={<Receipt />} onClick={() => void promote()} disabled={busy}>

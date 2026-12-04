@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import useExceptionLogger from '~/hooks/useExceptionLogger';
 import {
@@ -17,6 +18,7 @@ import {
   getInvoiceLookups,
   getInvoiceSettings,
   getInvoicePdf,
+  getInvoiceSdIStatus,
   getSdICoopStatus,
   getInvoicesMetadata,
   getInvoicesTotals,
@@ -25,6 +27,7 @@ import {
   saveInvoiceSettings,
   searchInvoiceBanks,
   searchInvoices,
+  sendInvoiceToSdI,
   setInvoiceFlags,
 } from './api/invoices';
 
@@ -43,6 +46,8 @@ export const InvoiceQueryKeys = {
   lookups: ['InvoiceLookups'] as const,
   settings: ['InvoiceSettings'] as const,
   sdiCoopStatus: ['InvoiceSdICoopStatus'] as const,
+  // Under 'Invoices': every invoice invalidation refreshes it too.
+  sdiStatus: (year: number, id: number) => ['Invoices', 'sdi-status', year, id] as const,
   availableDocuments: (customerId: number) => ['InvoiceAvailableDocuments', customerId] as const,
   customerDefaults: (customerId: number, date: string) => ['InvoiceCustomerDefaults', customerId, date] as const,
   banks: (search: string, companyBanks: boolean) => ['InvoiceBanks', search, companyBanks] as const,
@@ -206,11 +211,48 @@ export const useInvoiceSettings = () => {
   });
 };
 
-/** SDICoop channel state for the invoice settings. */
-export const useSdICoopStatus = () => {
+/** SDICoop channel state: the invoice settings card and the SdI actions of the invoices. */
+export const useSdICoopStatus = (options?: { enabled?: boolean; staleTime?: number }) => {
   return useQuery({
     queryKey: InvoiceQueryKeys.sdiCoopStatus,
     queryFn: async () => (await getSdICoopStatus()).data,
+    enabled: options?.enabled ?? true,
+    staleTime: options?.staleTime,
+  });
+};
+
+/** SDICoop state of the invoice; null when the server answers 404. */
+export const useInvoiceSdIStatus = (year: number, id: number, options?: { enabled?: boolean }) => {
+  return useQuery({
+    queryKey: InvoiceQueryKeys.sdiStatus(year, id),
+    queryFn: async () => {
+      try {
+        return (await getInvoiceSdIStatus(year, id)).data;
+      } catch (error) {
+        if (isAxiosError(error) && error.response?.status === 404) return null;
+        throw error;
+      }
+    },
+    enabled: options?.enabled ?? true,
+  });
+};
+
+/** Sends to the SdI; a production send also marks the invoice as sent on the server. */
+export const useSendInvoiceToSdI = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      year,
+      id,
+      attachDdts,
+      test,
+    }: {
+      year: number;
+      id: number;
+      attachDdts: boolean;
+      test: boolean;
+    }) => (await sendInvoiceToSdI(year, id, { attachDdts, test })).data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: InvoiceQueryKeys.all }),
   });
 };
 

@@ -366,6 +366,70 @@ export interface SdICoopStatus {
   message?: string | null;
   environment?: string | null;
   clientCertificate?: SdICoopCertificate | null;
+  /** Environment variable ENABLE_SDI_TEST_ENVIRONMENT: the send offers the collaudo only when true. */
+  testEnvironmentEnabled?: boolean;
+}
+
+/** fattura.sdi_stato as a code (backend InvoiceSdIStatus.ToCode). */
+export type InvoiceSdIStatusCode =
+  | 'sending'
+  | 'send_error'
+  | 'sent'
+  | 'rejected'
+  | 'delivered'
+  | 'not_delivered'
+  | 'accepted'
+  | 'refused'
+  | 'deadline_expired'
+  | 'transmission_attested';
+
+/** Who has to act on a rejection, from the AI analysis. */
+export type InvoiceSdIFixOwner = 'user' | 'technical' | 'mixed';
+
+export interface InvoiceSdIProblem {
+  errorCode?: string | null;
+  whatIsWrong?: string | null;
+  howToFix?: string | null;
+  /** See InvoiceSdIFixOwner. */
+  fixOwner?: string | null;
+}
+
+/** AI analysis of the last rejection (fattura.sdi_diagnosi_json). */
+export interface InvoiceSdIDiagnosis {
+  message?: string | null;
+  whatIsWrong?: string | null;
+  whatToFix?: string | null;
+  /** See InvoiceSdIFixOwner. */
+  fixOwner?: string | null;
+  problems?: InvoiceSdIProblem[] | null;
+}
+
+/** GET invoice/{year}/{id}/sdi-status: SDICoop state of the invoice (404 = invoice not found). */
+export interface InvoiceSdIStatus {
+  invoiceId: number;
+  invoiceYear: number;
+  /** Null: never sent through SDICoop. */
+  statusCode?: string | null;
+  sdiIdentifier?: string | null;
+  fileName?: string | null;
+  statusDate?: number | null;
+  message?: string | null;
+  hasReceipt: boolean;
+  /** False once the SdI has the file: a new production send is allowed only after a rejection or a send error. */
+  canBeSent: boolean;
+  diagnosis?: InvoiceSdIDiagnosis | null;
+  diagnosisDate?: number | null;
+}
+
+/** POST invoice/{year}/{id}/sdi-send: answer of SdIRiceviFile. Not accepted is not an HTTP error. */
+export interface InvoiceSdISendResult {
+  accepted: boolean;
+  environment?: string | null;
+  fileName?: string | null;
+  sdiIdentifier?: string | null;
+  errorCode?: string | null;
+  message?: string | null;
+  warnings?: string[] | null;
 }
 
 /** TFInvoiceSettings (fattura_configurazione, impostazioni_fattura "codcli", configurazione_loghi "FATTURA"). */
