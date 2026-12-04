@@ -13,6 +13,8 @@ import {
   InvoiceProductDefaults,
   InvoiceSaveRequest,
   InvoiceSearchRequest,
+  InvoiceSdISendResult,
+  InvoiceSdIStatus,
   InvoiceSettings,
   InvoiceTotals,
   SdICoopStatus,
@@ -117,6 +119,23 @@ export const getSdICoopStatus = () => {
 /** Courtesy PDF generated now (the "pdf" action returns the one archived by Delphi). */
 export const printInvoice = (year: number, id: number) => {
   return ariesServicesClient.get<ArrayBuffer>(`invoice/${year}/${id}/print`, { responseType: 'arraybuffer' });
+};
+
+/** SDICoop state of the invoice, with the analysis of the last rejection. 404 when the invoice doesn't exist. */
+export const getInvoiceSdIStatus = (year: number, id: number) => {
+  return ariesServicesClient.get<InvoiceSdIStatus>(`invoice/${year}/${id}/sdi-status`);
+};
+
+/** FatturaPA as the SdI gets it: the copy already sent, or the XML of the next send. Nothing is saved. */
+export const previewInvoiceSdI = (year: number, id: number) => {
+  return ariesServicesClient.post<EInvoice>(`invoice/${year}/${id}/sdi-preview`, undefined, {
+    params: { attachDdts: false },
+  });
+};
+
+/** test: collaudo environment (only with ENABLE_SDI_TEST_ENVIRONMENT), the invoice state doesn't change. */
+export const sendInvoiceToSdI = (year: number, id: number, params: { attachDdts: boolean; test: boolean }) => {
+  return ariesServicesClient.post<InvoiceSdISendResult>(`invoice/${year}/${id}/sdi-send`, undefined, { params });
 };
 
 /** Writes the XML in the invoice folder too, like Delphi. */
