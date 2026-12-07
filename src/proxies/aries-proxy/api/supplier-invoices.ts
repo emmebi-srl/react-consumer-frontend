@@ -11,6 +11,8 @@ import {
   SupplierInvoicePriceDecision,
   SupplierInvoicePriceReview,
   SupplierInvoiceProductDefaults,
+  SupplierInvoiceProductionCostDecision,
+  SupplierInvoiceProductionCostReview,
   SupplierInvoiceReceived,
   SupplierInvoiceRow,
   SupplierInvoiceSaveRequest,
@@ -109,6 +111,20 @@ export const applySupplierInvoicePriceReview = (
   id: number,
   data: { prices: SupplierInvoicePriceDecision[]; preferredProductCodes: string[] },
 ) => ariesServicesClient.post(`${invoicePath(year, id)}/price-review`, data);
+
+/** Products of the invoice without production cost type. */
+export const getSupplierInvoiceProductionCostReview = (year: number, id: number) =>
+  ariesServicesClient.get<SupplierInvoiceProductionCostReview>(`${invoicePath(year, id)}/production-cost-review`);
+
+export const applySupplierInvoiceProductionCostReview = (
+  year: number,
+  id: number,
+  products: SupplierInvoiceProductionCostDecision[],
+) => ariesServicesClient.post(`${invoicePath(year, id)}/production-cost-review`, { products });
+
+/** The PDF the accountants receive, as it would be sent now. */
+export const getSupplierInvoiceAccountantPdf = (year: number, id: number) =>
+  ariesServicesClient.get<ArrayBuffer>(`${invoicePath(year, id)}/accountant-pdf`, { responseType: 'arraybuffer' });
 
 /** DDTs of the supplier still to invoice. */
 export const getSupplierInvoiceAvailableDocuments = (supplierId: number) =>

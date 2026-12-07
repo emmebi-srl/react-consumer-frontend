@@ -120,3 +120,52 @@ export interface CustomerReminderCampaign {
 export interface CustomerReminderCampaignList {
   campaigns: CustomerReminderCampaign[];
 }
+
+/** Receives the new supplier invoices by email (PeriodicReportsService). */
+export interface Accountant {
+  id: number;
+  name: string;
+  /** Addresses separated by ";". */
+  email: string;
+  isActive: boolean;
+  /** Unix seconds: the supplier invoices registered from this date are sent. */
+  sendFromDate: number;
+  notes?: string | null;
+}
+
+export interface AccountantList {
+  accountants: Accountant[];
+  /** SMTP of the internal alerts: without it nothing is sent. */
+  isSmtpConfigured: boolean;
+}
+
+export interface AccountantSaveRequest {
+  name: string;
+  email: string;
+  isActive: boolean;
+  /** yyyy-MM-dd; omitted = today on insert, unchanged on edit. */
+  sendFromDate?: string;
+  notes?: string | null;
+}
+
+export type AccountantSendingStatus = 'sent' | 'retrying' | 'failed';
+
+export interface AccountantSending {
+  id: number;
+  invoiceId: number;
+  invoiceYear: number;
+  supplierInvoiceCode?: string | null;
+  supplierName?: string | null;
+  accountantId: number;
+  accountantName?: string | null;
+  status: AccountantSendingStatus;
+  sentAt?: number | null;
+  attempts: number;
+  lastAttemptAt?: number | null;
+  lastError?: string | null;
+  recipients?: string | null;
+}
+
+export interface AccountantSendingList {
+  sendings: AccountantSending[];
+}
