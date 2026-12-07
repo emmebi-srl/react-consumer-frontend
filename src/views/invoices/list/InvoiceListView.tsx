@@ -18,6 +18,7 @@ import { INVOICE_SENT_TYPES, Invoice } from '~/types/aries-proxy/invoices';
 import { AriesModule } from '~/types/aries-proxy/users';
 import { getStringDateByUnixtimestamp } from '~/utils/datetime-utils';
 import { formatMoney, newMoney } from '~/utils/money';
+import SdICoopHealthBanner from '../components/SdICoopHealthBanner';
 import InvoiceAside from './components/InvoiceAside';
 import InvoiceBar from './components/InvoiceBar';
 import InvoiceTableHeading from './components/InvoiceTableHeading';
@@ -97,6 +98,8 @@ const InvoiceListView = () => {
         <PageContainer>
           <Stack spacing={3}>
             <InvoiceTabs onRefresh={() => invoicesQuery.refetch()} refreshing={invoicesQuery.isFetching} />
+
+            <SdICoopHealthBanner scope="issued" />
 
             {permission?.canTotals ? <InvoiceTotalsCards /> : null}
 

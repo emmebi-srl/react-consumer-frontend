@@ -369,7 +369,7 @@ const InvoiceSettingsView = () => {
               </CardContent>
             </Card>
 
-            <SdICoopStatusCard />
+            <SdICoopStatusCard canStartDownload={!!permission?.canEdit} />
 
             <Card variant="outlined">
               <CardHeader title="Estratto conto" titleTypographyProps={{ variant: 'subtitle1' }} />
