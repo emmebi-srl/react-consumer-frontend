@@ -17,6 +17,7 @@ import {
   InvoiceSdIStatus,
   InvoiceSettings,
   InvoiceTotals,
+  SdICoopBulkDownloadStart,
   SdICoopStatus,
 } from '~/types/aries-proxy/invoices';
 import { SearchMetadata } from '~/types/aries-proxy/shared';
@@ -114,6 +115,13 @@ export const saveInvoiceSettings = (data: InvoiceSettings) => {
 /** SDICoop channel: is the service running and until when its certificate is valid. */
 export const getSdICoopStatus = () => {
   return ariesServicesClient.get<SdICoopStatus>('invoice/sdicoop-status');
+};
+
+/** Starts now a bulk download (it goes on in the SDICoop service, for hours). */
+export const startSdICoopBulkDownload = (days?: number) => {
+  return ariesServicesClient.post<SdICoopBulkDownloadStart>('invoice/sdicoop-bulk-download', null, {
+    params: days ? { days } : undefined,
+  });
 };
 
 /** Courtesy PDF generated now (the "pdf" action returns the one archived by Delphi). */

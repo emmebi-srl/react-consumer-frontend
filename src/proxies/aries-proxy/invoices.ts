@@ -20,6 +20,7 @@ import {
   getInvoicePdf,
   getInvoiceSdIStatus,
   getSdICoopStatus,
+  startSdICoopBulkDownload,
   getInvoicesMetadata,
   getInvoicesTotals,
   promoteInvoice,
@@ -212,12 +213,28 @@ export const useInvoiceSettings = () => {
 };
 
 /** SDICoop channel state: the invoice settings card and the SdI actions of the invoices. */
-export const useSdICoopStatus = (options?: { enabled?: boolean; staleTime?: number }) => {
+export const useSdICoopStatus = (options?: {
+  enabled?: boolean;
+  staleTime?: number;
+  /** Polls while a bulk download is in progress (settings card): it lasts hours, so every 30 seconds. */
+  pollWhileDownloading?: boolean;
+}) => {
   return useQuery({
     queryKey: InvoiceQueryKeys.sdiCoopStatus,
     queryFn: async () => (await getSdICoopStatus()).data,
     enabled: options?.enabled ?? true,
     staleTime: options?.staleTime,
+    refetchInterval: (query) =>
+      options?.pollWhileDownloading && query.state.data?.bulkDownload?.running ? 30000 : false,
+  });
+};
+
+/** Starts now a bulk download; the outcome arrives with the SDICoop status. */
+export const useStartSdICoopBulkDownload = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (days?: number) => (await startSdICoopBulkDownload(days)).data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: InvoiceQueryKeys.sdiCoopStatus }),
   });
 };
 
