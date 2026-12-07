@@ -1,6 +1,8 @@
 import { QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ProductsQueryKeys } from './products';
 import {
   applySupplierInvoicePriceReview,
+  applySupplierInvoiceProductionCostReview,
   createSupplierInvoice,
   deleteSupplierInvoice,
   getReceivedSupplierEInvoices,
@@ -25,6 +27,7 @@ import {
 import {
   SupplierInvoiceEInvoiceFile,
   SupplierInvoicePriceDecision,
+  SupplierInvoiceProductionCostDecision,
   SupplierInvoiceSaveRequest,
   SupplierInvoicePeriodicConfigurationCreateRequest,
   SupplierInvoicePeriodicConfigurationSearchRequest,
@@ -255,6 +258,23 @@ export const useApplySupplierInvoicePriceReview = () =>
       data: { prices: SupplierInvoicePriceDecision[]; preferredProductCodes: string[] };
     }) => applySupplierInvoicePriceReview(year, id, data),
   );
+
+/** Sets the production cost type of products of the invoice: the products change, not the invoice. */
+export const useApplySupplierInvoiceProductionCostReview = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      year,
+      id,
+      products,
+    }: {
+      year: number;
+      id: number;
+      products: SupplierInvoiceProductionCostDecision[];
+    }) => applySupplierInvoiceProductionCostReview(year, id, products),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ProductsQueryKeys.all }),
+  });
+};
 
 export const useUploadSupplierInvoicePdf = () =>
   useInvoiceMutation(({ year, id, file }: { year: number; id: number; file: File }) =>
