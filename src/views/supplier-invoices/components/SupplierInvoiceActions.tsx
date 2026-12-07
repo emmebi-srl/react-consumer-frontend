@@ -6,7 +6,7 @@ import ConfirmationModal from '~/components/Modals/ConfirmationModal';
 import PdfPreviewModal from '~/components/Modals/PdfPreviewModal';
 import useSnackbar from '~/hooks/useSnackbar';
 import { useModal } from '~/modals/Modal';
-import { getSupplierInvoicePdf } from '~/proxies/aries-proxy/api/supplier-invoices';
+import { getSupplierInvoiceAccountantPdf, getSupplierInvoicePdf } from '~/proxies/aries-proxy/api/supplier-invoices';
 import {
   useDeleteSupplierInvoice,
   useUpdateSupplierInvoiceAttachments,
@@ -51,6 +51,19 @@ const SupplierInvoiceActions: React.FC<Props> = ({ invoice, showEdit, disabled, 
       });
     } catch {
       snackbar.info('Il PDF della fattura non è archiviato: usa "Allega PDF".');
+    }
+  };
+
+  /** What the accountants receive (Impostazioni > Servizi > Commercialista), with the production costs of now. */
+  const showAccountantPdf = async () => {
+    try {
+      const pdf = (await getSupplierInvoiceAccountantPdf(year, id)).data;
+      await modal.showModal({
+        component: PdfPreviewModal,
+        props: { pdf: new Blob([pdf], { type: 'application/pdf' }), title: `${label} - commercialista` },
+      });
+    } catch (error) {
+      snackbar.error(getApiErrorMessage(error, 'Non è stato possibile generare il PDF per il commercialista.'));
     }
   };
 
@@ -140,7 +153,7 @@ const SupplierInvoiceActions: React.FC<Props> = ({ invoice, showEdit, disabled, 
           Aggiorna listini
         </Button>
       ) : null}
-      {permission?.canEdit || permission?.canDelete ? (
+      {permission?.canEdit || permission?.canDelete || permission?.canPrint ? (
         <Button
           startIcon={<MoreVert />}
           disabled={disabled}
@@ -150,6 +163,7 @@ const SupplierInvoiceActions: React.FC<Props> = ({ invoice, showEdit, disabled, 
         </Button>
       ) : null}
       <Menu anchorEl={menuAnchor} open={!!menuAnchor} onClose={() => setMenuAnchor(null)}>
+        {permission?.canPrint ? <MenuItem onClick={run(showAccountantPdf)}>PDF per il commercialista</MenuItem> : null}
         {permission?.canEdit ? <MenuItem onClick={run(() => pdfInput.current?.click())}>Allega PDF</MenuItem> : null}
         {permission?.canEdit ? (
           <MenuItem onClick={run(() => xmlInput.current?.click())}>Aggiorna allegati da XML</MenuItem>

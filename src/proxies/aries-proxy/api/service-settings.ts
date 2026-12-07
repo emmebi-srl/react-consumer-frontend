@@ -1,5 +1,8 @@
 import ariesServicesClient from '~/clients/aries-services-client';
 import {
+  AccountantList,
+  AccountantSaveRequest,
+  AccountantSendingList,
   CustomerReminderCampaignList,
   CustomerReminderConfig,
   CustomerReminderConfigList,
@@ -61,3 +64,21 @@ export const getCustomerReminderPlaceholders = (id: number) =>
 
 export const getCustomerReminderCampaigns = (id: number) =>
   ariesServicesClient.get<CustomerReminderCampaignList>(`${BASE}/customer-reminder/${id}/campaign`);
+
+// Accountants (new supplier invoices by email)
+
+export const getAccountants = () => ariesServicesClient.get<AccountantList>(`${BASE}/accountant`);
+
+export const addAccountant = (model: AccountantSaveRequest) =>
+  ariesServicesClient.post<AccountantList>(`${BASE}/accountant`, model);
+
+export const saveAccountant = (id: number, model: AccountantSaveRequest) =>
+  ariesServicesClient.put<AccountantList>(`${BASE}/accountant/${id}`, model);
+
+export const deleteAccountant = (id: number) => ariesServicesClient.delete<AccountantList>(`${BASE}/accountant/${id}`);
+
+export const getAccountantSendings = () => ariesServicesClient.get<AccountantSendingList>(`${BASE}/accountant/sending`);
+
+/** Sent again at the next run of the service. */
+export const resendAccountantSending = (id: number) =>
+  ariesServicesClient.post<AccountantSendingList>(`${BASE}/accountant/sending/${id}/resend`);

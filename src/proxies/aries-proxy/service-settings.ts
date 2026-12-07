@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import queryClient from '~/clients/query-client';
 import useExceptionLogger from '~/hooks/useExceptionLogger';
 import {
+  AccountantSaveRequest,
   CustomerReminderConfigList,
   CustomerReminderConfigUpdate,
   CustomerReminderGeneralConfig,
@@ -10,7 +11,13 @@ import {
   ServiceAlertGeneralConfig,
 } from '~/types/aries-proxy/service-settings';
 import {
+  addAccountant,
   addServiceAlertRecipient,
+  deleteAccountant,
+  getAccountantSendings,
+  getAccountants,
+  resendAccountantSending,
+  saveAccountant,
   deleteServiceAlertRecipient,
   getCustomerReminderCampaigns,
   getCustomerReminderGeneralConfig,
@@ -153,3 +160,58 @@ export const useCustomerReminderCampaigns = (id: number | null, enabled: boolean
     queryFn: async () => (await getCustomerReminderCampaigns(id ?? 0)).data,
     enabled: !!id && enabled,
   });
+
+// Accountants (new supplier invoices by email)
+
+export const AccountantQueryKeys = {
+  list: ['service-settings', 'accountant'] as const,
+  sendings: ['service-settings', 'accountant', 'sendings'] as const,
+};
+
+export const useAccountants = () =>
+  useQuery({
+    queryKey: AccountantQueryKeys.list,
+    queryFn: async () => (await getAccountants()).data,
+  });
+
+type AccountantMutation =
+  | { action: 'add'; model: AccountantSaveRequest }
+  | { action: 'edit'; id: number; model: AccountantSaveRequest }
+  | { action: 'delete'; id: number };
+
+export const useMutateAccountant = () => {
+  const exceptionLogger = useExceptionLogger();
+  return useMutation({
+    mutationFn: async (mutation: AccountantMutation) => {
+      switch (mutation.action) {
+        case 'add':
+          return (await addAccountant(mutation.model)).data;
+        case 'edit':
+          return (await saveAccountant(mutation.id, mutation.model)).data;
+        case 'delete':
+          return (await deleteAccountant(mutation.id)).data;
+      }
+    },
+    onSuccess: (data, mutation) => {
+      queryClient.setQueryData(AccountantQueryKeys.list, data);
+      // Deleting an accountant deletes its sends.
+      if (mutation.action === 'delete') void queryClient.invalidateQueries({ queryKey: AccountantQueryKeys.sendings });
+    },
+    onError: (err, data) => exceptionLogger.captureException(err, { extra: { data } }),
+  });
+};
+
+export const useAccountantSendings = () =>
+  useQuery({
+    queryKey: AccountantQueryKeys.sendings,
+    queryFn: async () => (await getAccountantSendings()).data,
+  });
+
+export const useResendAccountantSending = () => {
+  const exceptionLogger = useExceptionLogger();
+  return useMutation({
+    mutationFn: async (id: number) => (await resendAccountantSending(id)).data,
+    onSuccess: (data) => queryClient.setQueryData(AccountantQueryKeys.sendings, data),
+    onError: (err, id) => exceptionLogger.captureException(err, { extra: { id } }),
+  });
+};

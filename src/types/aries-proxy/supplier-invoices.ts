@@ -412,3 +412,19 @@ export interface SupplierInvoiceSearchRequest {
   pageIndex?: number;
   pageSize?: number;
 }
+
+/** A product of the invoice without production cost type: asked after the save. */
+export interface SupplierInvoiceProductionCostReviewItem {
+  productCode: string;
+  description?: string | null;
+  supplierCode?: string | null;
+}
+
+export interface SupplierInvoiceProductionCostReview {
+  products: SupplierInvoiceProductionCostReviewItem[];
+}
+
+export interface SupplierInvoiceProductionCostDecision {
+  productCode: string;
+  productionCostTypeId: number;
+}

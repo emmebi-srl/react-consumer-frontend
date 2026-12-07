@@ -26,6 +26,7 @@ import { getApiErrorMessage } from '~/utils/api-error-utils';
 import SupplierInvoiceActions from '../components/SupplierInvoiceActions';
 import SupplierInvoiceAttachments from '../components/SupplierInvoiceAttachments';
 import useSupplierInvoicePriceReview from '../components/useSupplierInvoicePriceReview';
+import useSupplierInvoiceProductionCostReview from '../components/useSupplierInvoiceProductionCostReview';
 import SupplierInvoiceInstallmentsSection from '../payments/components/SupplierInvoiceInstallmentsSection';
 import {
   E_INVOICE_ACCEPT,
@@ -67,6 +68,7 @@ const SupplierInvoiceEditorView = () => {
   const createMutation = useCreateSupplierInvoice();
   const saveMutation = useSaveSupplierInvoice();
   const reviewPrices = useSupplierInvoicePriceReview();
+  const reviewProductionCosts = useSupplierInvoiceProductionCostReview();
   const [importing, setImporting] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const importedReceivedId = useRef<string | null>(null);
@@ -252,6 +254,8 @@ const SupplierInvoiceEditorView = () => {
       // What was just saved is the new starting point: the refetched invoice can replace it.
       form.reset(values);
       if (isNew || saved.id !== id || saved.year !== year) navigate(supplierInvoiceLink(saved), { replace: true });
+      // Before the price lists: the accountant receives the invoice with the costs split by it.
+      await reviewProductionCosts({ year: saved.year, id: saved.id });
       await reviewPrices({
         year: saved.year,
         id: saved.id,
