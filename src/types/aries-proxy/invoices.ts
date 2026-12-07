@@ -368,6 +368,43 @@ export interface SdICoopStatus {
   clientCertificate?: SdICoopCertificate | null;
   /** Environment variable ENABLE_SDI_TEST_ENVIRONMENT: the send offers the collaudo only when true. */
   testEnvironmentEnabled?: boolean;
+  /** Daily bulk download of the received invoices (Servizi massivi SDICoop); null when the service is down. */
+  bulkDownload?: SdICoopBulkDownload | null;
+}
+
+/**
+ * Bulk download of the received invoices (Servizi massivi SDICoop), done every day by SdICoopService. A run is
+ * asynchronous: the requests wait hours for the Agenzia delle Entrate.
+ */
+export interface SdICoopBulkDownload {
+  /** SdICoop:BulkDownload:Enabled of the service. */
+  enabled: boolean;
+  /** A run is in progress (requests waiting for the AdE or archives being downloaded). */
+  running: boolean;
+  /** Configuration error (signature, delegation, channel not enabled): no automatic run until fixed. */
+  blocked?: boolean;
+  /** Where the run in progress is, in Italian. */
+  phase?: string | null;
+  currentRunStartedAt?: number | null;
+  lastAttemptAt?: number | null;
+  lastSuccessAt?: number | null;
+  /** Period of the last completed run. */
+  lastFrom?: number | null;
+  lastTo?: number | null;
+  /** Invoices in the downloaded archives. */
+  lastListed: number;
+  /** New invoices added to the received ones. */
+  lastImported: number;
+  /** Already received through SDICoop or already registered in Aries. */
+  lastSkipped: number;
+  lastFailed: number;
+  lastError?: string | null;
+}
+
+export interface SdICoopBulkDownloadStart {
+  started: boolean;
+  /** Why it was not started. */
+  message?: string | null;
 }
 
 /** fattura.sdi_stato as a code (backend InvoiceSdIStatus.ToCode). */

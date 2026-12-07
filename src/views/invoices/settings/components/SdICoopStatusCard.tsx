@@ -3,6 +3,7 @@ import { useSdICoopStatus } from '~/proxies/aries-proxy/invoices';
 import { SdICoopCertificate } from '~/types/aries-proxy/invoices';
 import { getApiErrorMessage } from '~/utils/api-error-utils';
 import { getStringDateByUnixtimestamp } from '~/utils/datetime-utils';
+import SdICoopBulkDownloadPanel from './SdICoopBulkDownloadPanel';
 
 /** Days before the expiry when the renewal must start (new CSR, AdE portal, deploy). */
 const WARNING_DAYS = 60;
@@ -37,8 +38,13 @@ const getExpiryText = (days: number) => {
  * issued by the Agenzia delle Entrate is valid. Read only: certificates are replaced with a deploy.
  * Hidden for installations without a SDICoop channel.
  */
-const SdICoopStatusCard = () => {
-  const statusQuery = useSdICoopStatus();
+interface Props {
+  /** Invoices edit permission: starts the bulk download by hand. */
+  canStartDownload?: boolean;
+}
+
+const SdICoopStatusCard = ({ canStartDownload = false }: Props) => {
+  const statusQuery = useSdICoopStatus({ pollWhileDownloading: true });
   const status = statusQuery.data;
 
   if (status && !status.enabled) return null;
@@ -93,6 +99,9 @@ const SdICoopStatusCard = () => {
                 {RENEWAL_HINT}
               </Alert>
             )}
+            {status.bulkDownload ? (
+              <SdICoopBulkDownloadPanel download={status.bulkDownload} canStart={canStartDownload} />
+            ) : null}
           </Stack>
         ) : null}
       </CardContent>

@@ -15,6 +15,7 @@ import { useSupplierInvoicesSearch } from '~/proxies/aries-proxy/supplier-invoic
 import { SupplierInvoice, SUPPLIER_INVOICE_OPEN_STATUS_IDS } from '~/types/aries-proxy/supplier-invoices';
 import { getStringDateByUnixtimestamp } from '~/utils/datetime-utils';
 import { formatMoney } from '~/utils/money';
+import SdICoopHealthBanner from '~/views/invoices/components/SdICoopHealthBanner';
 import SupplierInvoiceBar from './components/SupplierInvoiceBar';
 import SupplierInvoiceAside from './components/SupplierInvoiceAside';
 import SupplierInvoiceTableHeading from './components/SupplierInvoiceTableHeading';
@@ -96,6 +97,8 @@ const SupplierInvoiceListView = () => {
         <PageContainer>
           <Stack spacing={3}>
             <SupplierInvoiceTabs onRefresh={() => invoicesQuery.refetch()} refreshing={invoicesQuery.isFetching} />
+
+            <SdICoopHealthBanner scope="received" />
 
             <ScrollToTopButton
               onClick={() =>
