@@ -50,6 +50,7 @@ import { Link } from 'react-router-dom';
 import Logo from '~/components/Layout/Logo';
 import { RouteConfig } from '~/routes/routeConfig';
 import useRouteMatch from '~/hooks/useRouteMatch';
+import { useAssistantStatus } from '~/proxies/aries-proxy/assistant';
 import { useIsAriesAdmin, useUserMe, useUserModulePermissions } from '~/proxies/aries-proxy/users';
 import { AriesModule } from '~/types/aries-proxy/users';
 
@@ -68,6 +69,8 @@ interface SidebarItem {
   moduleId?: number;
   /** Hidden for the users without the `aries_admin` role (Delphi admin settings). */
   adminOnly?: boolean;
+  /** Hidden when the AI assistant is not available to the user (`assistant/status`). */
+  assistant?: boolean;
 }
 
 interface SidebarSection {
@@ -79,7 +82,12 @@ const sections: SidebarSection[] = [
   {
     items: [
       { label: 'Dashboard', path: RouteConfig.Dashboard.buildLink(), icon: <DashboardOutlined /> },
-      { label: 'Assistente AI', path: RouteConfig.Assistant.buildLink(), icon: <AutoAwesomeOutlined /> },
+      {
+        label: 'Assistente AI',
+        path: RouteConfig.Assistant.buildLink(),
+        icon: <AutoAwesomeOutlined />,
+        assistant: true,
+      },
     ],
   },
   {
@@ -291,8 +299,10 @@ const SidebarContent: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }) =
   const activePath = useRouteMatch(allPaths);
   const { data: modulePermissions } = useUserModulePermissions();
   const { isAdmin } = useIsAriesAdmin();
+  const { data: assistantStatus } = useAssistantStatus();
   const isVisible = (item: SidebarItem) =>
     (!item.adminOnly || isAdmin) &&
+    (!item.assistant || !!assistantStatus?.available) &&
     (!item.moduleId || !!modulePermissions?.permissions.find((module) => module.moduleId === item.moduleId)?.isEnabled);
 
   return (
