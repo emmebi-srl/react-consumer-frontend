@@ -31,11 +31,84 @@ export interface AssistantChatRequest {
  * An action the assistant proposes and the user confirms with a button: the assistant never runs it. Built by the
  * server from the data of the tool that prepared it, not from the text of the model.
  */
-export interface AssistantAction {
-  type: 'send_customer_statement';
-  customerStatement: CustomerInvoicesStatementSendPreview;
-  /** Set once confirmed: the recipients it was queued for. */
+export type AssistantAction = (
+  | { type: 'send_customer_statement'; customerStatement: CustomerInvoicesStatementSendPreview }
+  | { type: 'send_email'; email: AssistantEmailPreview }
+  | { type: 'send_subscription_campaign'; subscriptionCampaign: AssistantSubscriptionCampaignPreview }
+) & {
+  /** Set once confirmed: the recipients it was sent or queued for. */
   sentTo?: string[];
+};
+
+/** An address (email or phone) of a customer contact. */
+export interface AssistantRecipient {
+  value: string;
+  name?: string;
+}
+
+/**
+ * An email prepared by the assistant (tool prepare_email). The button sends it with email/send like the web editor:
+ * sender the user, body plus the signature.
+ */
+export interface AssistantEmailPreview {
+  customerId?: number;
+  customerName?: string;
+  senderId: number;
+  senderName: string;
+  senderAddress: string | null;
+  to: string[];
+  subject: string;
+  /** Without the signature. */
+  body: string;
+  signature: string | null;
+  readConfirmation: boolean;
+  /** Recipients that are not among the customer contacts. */
+  unknownRecipients: string[];
+  customerContacts: AssistantRecipient[];
+  canSend: boolean;
+  reason: string | null;
+}
+
+export interface AssistantSubscriptionCampaignOption {
+  id: number;
+  name: string;
+  whatsappEnabled: boolean;
+}
+
+/**
+ * A subscription campaign request prepared by the assistant (tool prepare_subscription_campaign). The button calls
+ * system/{id}/subscription-campaign-request, like the Android app.
+ */
+export interface AssistantSubscriptionCampaignPreview {
+  systemId: number;
+  systemDescription: string | null;
+  customerId: number;
+  customerName: string | null;
+  campaignId?: number;
+  campaignName?: string;
+  campaigns: AssistantSubscriptionCampaignOption[];
+  maintenanceCount: number;
+  /** Price of one maintenance. */
+  maintenancePrice: number;
+  proposedMaintenanceCount: number;
+  proposedMaintenancePrice: number;
+  hasCurrentSubscription: boolean;
+  currentSubscriptionYear?: number;
+  currentMaintenanceCount?: number;
+  currentMaintenancePrice?: number;
+  lastCampaignName?: string;
+  lastCampaignStatus?: string;
+  /** Unix timestamp. */
+  lastCampaignSentAt?: number;
+  activeCampaignCount: number;
+  recipientEmail?: string;
+  /** E.164, WhatsApp. */
+  recipientPhone?: string;
+  emailContacts: AssistantRecipient[];
+  phoneContacts: AssistantRecipient[];
+  warnings: string[];
+  canSend: boolean;
+  reason: string | null;
 }
 
 /** A conversation of the user, without its messages. Dates are unix timestamps. */
