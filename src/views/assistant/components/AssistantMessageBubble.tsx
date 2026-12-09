@@ -44,9 +44,11 @@ interface Props {
   item: AssistantConversationItem;
   /** Called when the user confirmed an action of the answer. */
   onActionSent?: (actionIndex: number, recipients: string[]) => void;
+  /** The answer is still arriving. */
+  isStreaming?: boolean;
 }
 
-const AssistantMessageBubble: React.FC<Props> = ({ item, onActionSent }) => {
+const AssistantMessageBubble: React.FC<Props> = ({ item, onActionSent, isStreaming }) => {
   const isUser = item.role === 'user';
 
   return (
@@ -71,7 +73,7 @@ const AssistantMessageBubble: React.FC<Props> = ({ item, onActionSent }) => {
             {item.content}
           </Typography>
         ) : (
-          <AssistantMarkdown content={item.content} />
+          <AssistantMarkdown content={item.content} isStreaming={isStreaming} />
         )}
         {item.toolCalls?.length ? <ToolCallChips toolCalls={item.toolCalls} /> : null}
         {item.actions?.map((action, index) => (

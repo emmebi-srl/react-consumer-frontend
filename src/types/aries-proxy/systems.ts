@@ -115,3 +115,14 @@ export interface System {
   components?: SystemComponent[];
   sims?: SystemSim[];
 }
+
+/** POST system/{id}/subscription-campaign-request. */
+export interface SystemSubscriptionCampaignRequest {
+  campaignId: number;
+  maintenanceCount: number;
+  /** Price of one maintenance. */
+  maintenancePrice: number;
+  recipientEmail: string;
+  /** Optional WhatsApp number. */
+  recipientPhone?: string;
+}
