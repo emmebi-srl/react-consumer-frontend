@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModalProvider } from '~/modals/Modal';
+import { sendCustomerInvoicesStatement } from '~/proxies/aries-proxy/api/customers';
 import { sendEmail } from '~/proxies/aries-proxy/api/emails';
 import { createSystemSubscriptionCampaignRequest } from '~/proxies/aries-proxy/api/systems';
 import { AssistantAction } from '~/types/aries-proxy/assistant';
@@ -12,6 +13,12 @@ import AssistantActionCard from './AssistantActionCard';
 vi.mock('~/proxies/aries-proxy/api/emails', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   sendEmail: vi.fn(),
+}));
+vi.mock('~/proxies/aries-proxy/api/customers', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  sendCustomerInvoicesStatement: vi.fn(() =>
+    Promise.resolve({ data: { recipients: ['amministrazione@rossi.it'], campaignDispatchIds: [1] } }),
+  ),
 }));
 vi.mock('~/proxies/aries-proxy/api/systems', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -133,6 +140,37 @@ describe('AssistantActionCard', () => {
       maintenancePrice: 90,
       recipientEmail: 'info@rossi.it',
       recipientPhone: undefined,
+    });
+  });
+
+  it('creates the new billing contact together with the statement send', async () => {
+    const onSent = renderCard({
+      type: 'send_customer_statement',
+      customerStatement: {
+        customerId: 5,
+        customerName: 'ROSSI SRL',
+        recipients: ['amministrazione@rossi.it'],
+        unsubscribedRecipients: [],
+        totalAmount: 100,
+        expiredAmount: 100,
+        expiringAmount: 0,
+        alreadySentThisMonth: false,
+        contactsWithEmail: [],
+        newBillingContactEmail: 'amministrazione@rossi.it',
+        newBillingContactName: 'Amministrazione',
+        canSend: true,
+        reason: null,
+      },
+    });
+
+    expect(screen.getByText(/Verrà creato il contatto di fatturazione Amministrazione/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Crea contatto di fatturazione e invia' }));
+
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(['amministrazione@rossi.it']));
+    expect(sendCustomerInvoicesStatement).toHaveBeenCalledWith(5, {
+      billingContactId: undefined,
+      newBillingContactEmail: 'amministrazione@rossi.it',
+      newBillingContactName: 'Amministrazione',
     });
   });
 });
