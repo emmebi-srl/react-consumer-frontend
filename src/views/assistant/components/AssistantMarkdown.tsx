@@ -1,6 +1,6 @@
 import { Box, Link, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { memo } from 'react';
-import Markdown, { Components } from 'react-markdown';
+import Markdown, { Components, defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 const Heading: React.FC<React.PropsWithChildren> = ({ children }) => (
@@ -12,6 +12,20 @@ const Heading: React.FC<React.PropsWithChildren> = ({ children }) => (
     {children}
   </Typography>
 );
+
+/** Phone and email links open the phone or the mail client, not a new tab. */
+const isAppLink = (href?: string) => !!href && /^(tel|mailto):/i.test(href);
+
+/**
+ * react-markdown drops tel: links; the assistant writes phone numbers as [0423 123456](tel:+390423123456). Only
+ * digits and a leading + are kept, so nothing else can travel in a tel: link.
+ */
+export const assistantUrlTransform = (url: string) => {
+  const phone = /^tel:(.*)$/i.exec(url.trim());
+  if (!phone) return defaultUrlTransform(url);
+  const number = (phone[1] ?? '').replace(/[^\d+]/g, '').replace(/(?!^)\+/g, '');
+  return /\d{3,}/.test(number) ? 'tel:' + number : '';
+};
 
 /**
  * Markdown of the assistant answers (GitHub flavour: tables, lists, bold...).
@@ -49,11 +63,14 @@ const components: Components = {
       {children}
     </Box>
   ),
-  a: ({ children, href }) => (
-    <Link href={href} target="_blank" rel="noopener noreferrer">
-      {children}
-    </Link>
-  ),
+  a: ({ children, href }) =>
+    isAppLink(href) ? (
+      <Link href={href}>{children}</Link>
+    ) : (
+      <Link href={href} target="_blank" rel="noopener noreferrer">
+        {children}
+      </Link>
+    ),
   img: ({ alt }) => <>{alt}</>,
   hr: () => <Box component="hr" sx={{ my: 1, border: 0, borderTop: '1px solid', borderColor: 'grey.200' }} />,
   blockquote: ({ children }) => (
@@ -102,7 +119,7 @@ const remarkPlugins = [remarkGfm];
 
 const AssistantMarkdown: React.FC<{ content: string }> = ({ content }) => (
   <Box sx={{ typography: 'body2', wordBreak: 'break-word', '& strong': { fontWeight: 600 } }}>
-    <Markdown remarkPlugins={remarkPlugins} components={components}>
+    <Markdown remarkPlugins={remarkPlugins} components={components} urlTransform={assistantUrlTransform}>
       {content}
     </Markdown>
   </Box>

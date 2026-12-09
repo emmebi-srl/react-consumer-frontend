@@ -6,6 +6,13 @@ const assistantToolLabels: Record<string, string> = {
   get_invoice: 'Dettaglio fattura',
   search_installments: 'Scadenze fatture',
   prepare_customer_statement: 'Prepara estratto conto',
+  get_customer_overview: 'Prospetto cliente',
+  search_systems: 'Ricerca impianti',
+  get_system: 'Scheda impianto',
+  search_tickets: 'Ricerca ticket',
+  search_reports: 'Ricerca rapporti',
+  search_report_groups: 'Ricerca resoconti',
+  search_quotes: 'Ricerca preventivi',
 };
 
 export const getAssistantToolLabel = (name: string) => assistantToolLabels[name] ?? name;
