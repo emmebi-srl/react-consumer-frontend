@@ -37,10 +37,13 @@ const ConversationParam = 'c';
 /** Where the conversation was kept before it was saved on the server. */
 const LegacyStorageKey = 'aries-assistant-conversation';
 
+/** One per kind of thing the assistant can do: data, customer overview, charts, the three prepared sends. */
 const Suggestions = [
+  'Fammi il prospetto del cliente Rossi: è affidabile?',
   'Quali fatture sono scadute e non ancora pagate?',
-  'Quanto ci deve ancora il cliente Rossi?',
-  'Mostrami le ultime fatture emesse questo mese',
+  'Fammi un grafico dei 10 clienti con più scaduto',
+  'Scrivi un’email al cliente Rossi per fissare l’intervento',
+  'Prepara una proposta di abbonamento per un impianto del cliente Rossi',
   'Prepara l’estratto conto del cliente Rossi',
 ];
 
@@ -195,20 +198,27 @@ const AssistantView: React.FC = () => {
     }
     if (isEmpty) {
       return (
-        <Stack sx={{ alignItems: 'center', textAlign: 'center', gap: 2, m: 'auto', maxWidth: 520 }}>
+        <Stack sx={{ alignItems: 'center', textAlign: 'center', gap: 2, m: 'auto', maxWidth: 640 }}>
           <AutoAwesomeOutlined color="primary" sx={{ fontSize: 40 }} />
           <Typography variant="h6">Chiedi qualcosa sui dati di Aries</Typography>
           <Typography variant="body2" color="textSecondary">
-            Per ora l’assistente può consultare clienti, fatture e scadenze e preparare l’invio di un estratto conto.
-            Non modifica nulla e non invia niente da solo: l’estratto conto parte solo quando lo confermi.
+            Consulta clienti, fatture e pagamenti, impianti e controlli periodici, ticket, rapporti, resoconti e
+            preventivi, fa il prospetto di un cliente e disegna grafici. Può preparare email, proposte di abbonamento ed
+            estratti conto: non modifica nulla e non invia niente finché non premi il pulsante di conferma.
           </Typography>
-          <Stack sx={{ gap: 1, width: '100%' }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1, width: '100%' }}>
             {Suggestions.map((suggestion) => (
-              <Button key={suggestion} variant="outlined" size="small" onClick={() => void send(suggestion)}>
+              <Button
+                key={suggestion}
+                variant="outlined"
+                size="small"
+                sx={{ textTransform: 'none', justifyContent: 'flex-start', textAlign: 'left', py: 1 }}
+                onClick={() => void send(suggestion)}
+              >
                 {suggestion}
               </Button>
             ))}
-          </Stack>
+          </Box>
         </Stack>
       );
     }
