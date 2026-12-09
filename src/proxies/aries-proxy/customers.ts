@@ -32,6 +32,7 @@ import {
   CustomerDestinationUpdateRequest,
   CustomerSearchRequest,
   CustomerSaveRequest,
+  CustomerInvoicesStatementSendRequest,
 } from '~/types/aries-proxy/customers';
 
 const CustomerSearchPageSize = 50;
@@ -293,7 +294,13 @@ export const useDeleteCustomerDestination = () => {
 export const useSendCustomerInvoicesStatement = () => {
   const exceptionLogger = useExceptionLogger();
   return useMutation({
-    mutationFn: async (customerId: number) => (await sendCustomerInvoicesStatement(customerId)).data,
-    onError: (err, customerId) => exceptionLogger.captureException(err, { extra: { customerId } }),
+    mutationFn: async ({
+      customerId,
+      request,
+    }: {
+      customerId: number;
+      request?: CustomerInvoicesStatementSendRequest;
+    }) => (await sendCustomerInvoicesStatement(customerId, request)).data,
+    onError: (err, variables) => exceptionLogger.captureException(err, { extra: variables }),
   });
 };
