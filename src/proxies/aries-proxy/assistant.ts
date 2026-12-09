@@ -10,6 +10,7 @@ import {
   markAssistantActionSent,
   renameAssistantConversation,
   streamAssistantChat,
+  getAssistantStatus,
 } from './api/assistant';
 import {
   AssistantChatEvent,
@@ -21,6 +22,7 @@ import {
 } from '~/types/aries-proxy/assistant';
 
 export const AssistantQueryKeys = {
+  status: ['assistant', 'status'] as const,
   list: ['assistant', 'conversations'] as const,
   detail: (id: number) => ['assistant', 'conversations', id] as const,
 };
@@ -71,6 +73,14 @@ export const useAssistantChat = () => {
     },
   });
 };
+
+/** Whether the user can use the assistant (company configuration + role "AI Assistant"). */
+export const useAssistantStatus = () =>
+  useQuery({
+    queryKey: AssistantQueryKeys.status,
+    queryFn: async () => (await getAssistantStatus()).data,
+    staleTime: 5 * 60 * 1000,
+  });
 
 export const useAssistantConversations = () =>
   useQuery({

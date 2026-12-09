@@ -158,3 +158,14 @@ export type AssistantChatEvent =
   | { type: 'action'; action: AssistantAction }
   | { type: 'done'; response: AssistantChatResponse }
   | { type: 'error'; message: string };
+
+/**
+ * GET assistant/status: per company the active assistant configuration (plus its "mobile" flag for the Android app),
+ * per user the role `aries_assistant` ("AI Assistant"). Show the assistant only when `available`.
+ */
+export interface AssistantStatus {
+  enabled: boolean;
+  mobileEnabled: boolean;
+  allowed: boolean;
+  available: boolean;
+}

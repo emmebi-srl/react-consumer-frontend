@@ -11,6 +11,7 @@ import {
   AssistantConversationDetail,
   AssistantConversationList,
   AssistantConversationMessage,
+  AssistantStatus,
 } from '~/types/aries-proxy/assistant';
 
 /** The answer failed after the stream had started; the message is for the user. */
@@ -63,6 +64,8 @@ export const streamAssistantChat = async (
 };
 
 // Saved conversations of the user
+
+export const getAssistantStatus = () => ariesServicesClient.get<AssistantStatus>('assistant/status');
 
 export const getAssistantConversations = () =>
   ariesServicesClient.get<AssistantConversationList>('assistant/conversations');
