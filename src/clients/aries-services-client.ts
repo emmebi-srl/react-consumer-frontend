@@ -34,7 +34,13 @@ ariesServicesClient.interceptors.request.use(
 
 ariesServicesClient.interceptors.response.use(
   function (resp) {
-    if (resp.headers['content-type'] === 'application/pdf' || resp.data instanceof ArrayBuffer) return resp;
+    // Binary and streamed bodies (responseType 'stream') are read by the caller: mapping them would empty them.
+    if (
+      resp.headers['content-type'] === 'application/pdf' ||
+      resp.data instanceof ArrayBuffer ||
+      (typeof ReadableStream !== 'undefined' && resp.data instanceof ReadableStream)
+    )
+      return resp;
     resp.data = apiObjToJsonObj(resp.data, ['nameValuePairs']);
     return resp;
   },

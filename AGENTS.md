@@ -338,6 +338,17 @@ When extending system subscription flows:
 - Outside the 24 hours the info box offers "Rispondi via email" (email module `canInsert`): `EmailComposeModal` with the first of `customerEmails` (contacts with that phone first, then the main contact) and the last customer message quoted.
 - "Impostazioni" in the list header opens `WhatsappSettingsModal` (`GET/PUT whatsapp/settings`): fallback recipients of the messages not linked to a campaign (or whose campaign has no notification addresses).
 
+## Notes For The AI Assistant
+
+- `RouteConfig.Assistant` (`assistant`, `AssistantView`): chat with the backend AI assistant (`POST assistant/chat/stream`, `useAssistantChat`). No module guard: the MCP tools behind it check the module of each data on the server.
+- The server keeps no state: the view sends the whole conversation (role and text only) every time and keeps it in `sessionStorage` (`aries-assistant-conversation`), so it survives page changes. "Nuova conversazione" clears it. On error the question goes back into the input.
+- The view uses `POST assistant/chat/stream` (`streamAssistantChat`): the shared axios client with `adapter: 'fetch'` and `responseType: 'stream'`, so token and refresh on 401 still work; the response interceptor lets `ReadableStream` bodies through unmapped. Events are read with `readServerSentEvents` (`src/utils/sse-utils`, tested). The answer appears while it is written and the running tool is shown by its label; text received before a `tool_start` is a preamble and is dropped. A stream `error` event is an `AssistantChatStreamError`; errors before the stream are the usual axios 400.
+- The send button becomes "Interrompi" while answering (aborts the request, the question goes back into the input); leaving the page aborts too.
+- An answer can carry `actions` (stream event `action`): `AssistantActionCard` shows the data computed by the server and a confirmation button; today only `send_customer_statement` (`useSendCustomerInvoicesStatement`, `POST customer/{id}/invoices-statement/send`). Nothing runs without the button. The sent state is kept in the conversation (`sentTo`), so it survives reloads.
+- Each answer shows the tools the assistant called as chips (`assistantToolLabels.ts`, keep in sync with the backend `Mcp/AriesMcpTools.cs`), with the arguments in the tooltip.
+- Answers are plain text (`white-space: pre-line`): the backend system prompt asks for no Markdown. Change both together if Markdown rendering is added.
+- When the installation has no active `assistente_aries` configuration the server answers 400 with the reason, shown as a toast.
+
 ## Notes For Report Outputs
 
 - The report editor (`src/views/reports/edit`) has the "Uscite" section of the Delphi editor (`ReportOutputsFields`): warranty radio, output checkboxes, "Da reperibilità telefonica". The rules are in `reportOutputs.ts` (tested): always exactly one of 6/7, codes without a checkbox are kept as they are, and a new report on a system still under warranty asks "Impianto in garanzia, vuoi considerarlo tale?" like Delphi.
@@ -353,7 +364,7 @@ When extending system subscription flows:
 - Protect the backend too (see its `AGENTS.md`): the frontend only adapts the UI and must never be the only check.
 - For single actions use `useModulePermission(moduleId)`, e.g. `permission?.canTotals`.
 
-Currently protected: customers, products, reports, DDTs, invoices, quotes, systems (also the interventions and deadlines pages, which read systems), supplier invoices, tickets, emails, company settings. Without a Delphi module, so open to every logged-in user: dashboard, checklists, campaigns, WhatsApp.
+Currently protected: customers, products, reports, DDTs, invoices, quotes, systems (also the interventions and deadlines pages, which read systems), supplier invoices, tickets, emails, company settings. Without a Delphi module, so open to every logged-in user: dashboard, AI assistant, checklists, campaigns, WhatsApp.
 
 Admin-only pages (Delphi "Admin" settings, role `aries_admin`): wrap the route with `AdminGuard`, set `adminOnly` on the `Sidebar` item, read it with `useIsAriesAdmin`; the backend uses `[RequireAriesAdmin]`. Currently: services settings, users management.
 

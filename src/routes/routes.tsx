@@ -80,6 +80,7 @@ const SupplierInvoicePeriodicConfigurationListView = asyncComponent(
   () => import('../views/supplier-invoices/periodic-configurations/SupplierInvoicePeriodicConfigurationListView'),
 );
 const DashboardView = asyncComponent(() => import('../views/dashboard/DashboardView'));
+const AssistantView = asyncComponent(() => import('../views/assistant/AssistantView'));
 const CompanySettingsView = asyncComponent(() => import('../views/company/CompanySettingsView'));
 const ServiceSettingsView = asyncComponent(() => import('../views/settings/services/ServiceSettingsView'));
 const UserListView = asyncComponent(() => import('../views/settings/users/list/UserListView'));
@@ -146,6 +147,11 @@ const routes: RouteObject[] = [
           {
             path: RouteConfig.Dashboard.template,
             element: <DashboardView />,
+          },
+          {
+            // No module: the MCP tools behind the assistant check the module of each data (Clienti, Fatture).
+            path: RouteConfig.Assistant.template,
+            element: <AssistantView />,
           },
           {
             path: RouteConfig.CompanySettings.template,

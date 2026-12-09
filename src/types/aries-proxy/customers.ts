@@ -202,3 +202,27 @@ export interface CustomerDestinationCreateRequest {
   km?: number;
   minutes?: number;
 }
+
+/**
+ * What sending the invoices statement of a customer now would do, through the "Estratto conto cliente" campaign
+ * (billing contacts). Prepared by the assistant tool prepare_customer_statement.
+ */
+export interface CustomerInvoicesStatementSendPreview {
+  customerId: number;
+  customerName: string;
+  recipients: string[];
+  /** Billing addresses left out because they unsubscribed from the campaign. */
+  unsubscribedRecipients: string[];
+  totalAmount: number;
+  expiredAmount: number;
+  expiringAmount: number;
+  alreadySentThisMonth: boolean;
+  canSend: boolean;
+  reason: string | null;
+}
+
+/** POST customer/{id}/invoices-statement/send: the statement is queued in the campaign. */
+export interface CustomerInvoicesStatementSendResult {
+  recipients: string[];
+  campaignDispatchIds: number[];
+}
