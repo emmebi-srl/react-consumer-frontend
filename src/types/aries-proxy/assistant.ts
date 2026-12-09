@@ -1,5 +1,5 @@
 // ==============================
-// AI assistant (POST assistant/chat, assistant/chat/stream)
+// AI assistant (POST assistant/chat, assistant/chat/stream, assistant/conversations)
 // ==============================
 import { CustomerInvoicesStatementSendPreview } from './customers';
 
@@ -18,9 +18,13 @@ export interface AssistantToolCall {
   isError: boolean;
 }
 
-/** The whole conversation, oldest first, ending with the new user message: the server keeps no state. */
+/**
+ * A question of a saved conversation: the server reads the history and saves question and answer. Without
+ * conversationId it starts a new conversation, titled from this question.
+ */
 export interface AssistantChatRequest {
-  messages: AssistantMessage[];
+  conversationId?: number;
+  content: string;
 }
 
 /**
@@ -30,12 +34,45 @@ export interface AssistantChatRequest {
 export interface AssistantAction {
   type: 'send_customer_statement';
   customerStatement: CustomerInvoicesStatementSendPreview;
+  /** Set once confirmed: the recipients it was queued for. */
+  sentTo?: string[];
+}
+
+/** A conversation of the user, without its messages. Dates are unix timestamps. */
+export interface AssistantConversation {
+  id: number;
+  title: string;
+  /** Chosen by the user; otherwise set from the first question. */
+  isTitleManual: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface AssistantConversationList {
+  conversations: AssistantConversation[];
+}
+
+export interface AssistantConversationMessage {
+  id: number;
+  role: AssistantMessageRole;
+  content: string;
+  toolCalls: AssistantToolCall[];
+  actions: AssistantAction[];
+}
+
+export interface AssistantConversationDetail {
+  conversation: AssistantConversation;
+  messages: AssistantConversationMessage[];
 }
 
 export interface AssistantChatResponse {
   message: AssistantMessage;
   toolCalls: AssistantToolCall[];
   actions: AssistantAction[];
+  /** The saved conversation (created by the first question). Its dates are not unix timestamps here: use the list. */
+  conversation: Pick<AssistantConversation, 'id' | 'title' | 'isTitleManual'>;
+  questionMessageId: number;
+  messageId: number;
 }
 
 /**

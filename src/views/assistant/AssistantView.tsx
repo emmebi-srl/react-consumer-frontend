@@ -1,21 +1,41 @@
 import { useEffect, useRef, useState } from 'react';
-import { AutoAwesomeOutlined, RestartAlt, Send, Stop } from '@mui/icons-material';
-import { Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
+import { AutoAwesomeOutlined, History, Send, Stop } from '@mui/icons-material';
+import {
+  Box,
+  Button,
+  CircularProgress,
+  Drawer,
+  Stack,
+  TextField,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
+import { useSearchParams } from 'react-router-dom';
 import ListPageHeader from '~/components/Layout/ListPageHeader';
 import PageContainer from '~/components/Layout/PageContainer';
 import useSnackbar from '~/hooks/useSnackbar';
-import { useAssistantChat } from '~/proxies/aries-proxy/assistant';
+import {
+  useAssistantChat,
+  useAssistantConversation,
+  useMarkAssistantActionSent,
+} from '~/proxies/aries-proxy/assistant';
 import { AssistantChatStreamError } from '~/proxies/aries-proxy/api/assistant';
 import { AssistantChatEvent, AssistantToolCall } from '~/types/aries-proxy/assistant';
 import { getApiErrorMessage } from '~/utils/api-error-utils';
-import AssistantMessageBubble, { AssistantConversationItem } from './components/AssistantMessageBubble';
+import AssistantConversationList from './components/AssistantConversationList';
+import AssistantConversationTitle from './components/AssistantConversationTitle';
+import AssistantMessageBubble from './components/AssistantMessageBubble';
 import { getAssistantToolLabel } from './assistantToolLabels';
 
 /** Same limit as the server for a message. */
 const MaxMessageLength = 8000;
 
-/** The conversation survives page changes and reloads of the tab, not a new tab or a logout. */
-const StorageKey = 'aries-assistant-conversation';
+/** The open conversation, in the address: it survives reloads and can be bookmarked. */
+const ConversationParam = 'c';
+
+/** Where the conversation was kept before it was saved on the server. */
+const LegacyStorageKey = 'aries-assistant-conversation';
 
 const Suggestions = [
   'Quali fatture sono scadute e non ancora pagate?',
@@ -47,58 +67,60 @@ const applyEvent = (draft: AnswerDraft, event: AssistantChatEvent): AnswerDraft 
   }
 };
 
-const loadConversation = (): AssistantConversationItem[] => {
-  try {
-    const value = sessionStorage.getItem(StorageKey);
-    return value ? (JSON.parse(value) as AssistantConversationItem[]) : [];
-  } catch {
-    return [];
-  }
-};
-
 const AssistantView: React.FC = () => {
   const snackbar = useSnackbar();
+  const theme = useTheme();
+  const isNarrow = useMediaQuery(theme.breakpoints.down('md'));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const conversationId = Number(searchParams.get(ConversationParam)) || undefined;
+
+  const conversationQuery = useAssistantConversation(conversationId);
   const chatMutation = useAssistantChat();
-  const [conversation, setConversation] = useState<AssistantConversationItem[]>(loadConversation);
+  const markActionSentMutation = useMarkAssistantActionSent();
+  const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [draft, setDraft] = useState<AnswerDraft>(EmptyDraft);
   const [text, setText] = useState('');
+  const [listOpen, setListOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    sessionStorage.setItem(StorageKey, JSON.stringify(conversation));
-  }, [conversation]);
+  const conversation = conversationQuery.data?.conversation;
+  const messages = conversationId ? (conversationQuery.data?.messages ?? []) : [];
+
+  useEffect(() => sessionStorage.removeItem(LegacyStorageKey), []);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [conversation.length, chatMutation.isPending, draft]);
+  }, [conversationId, messages.length, pendingQuestion, draft]);
 
   // Leaving the page stops the answer: nobody would read it.
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  const openConversation = (id: number | undefined) => {
+    setListOpen(false);
+    setText('');
+    setSearchParams(id ? { [ConversationParam]: String(id) } : {});
+  };
 
   const send = async (value: string) => {
     const content = value.trim();
     if (!content || chatMutation.isPending) return;
 
-    const withQuestion: AssistantConversationItem[] = [...conversation, { role: 'user', content }];
     const controller = new AbortController();
     abortRef.current = controller;
-    setConversation(withQuestion);
+    setPendingQuestion(content);
     setDraft(EmptyDraft);
     setText('');
     try {
       const result = await chatMutation.mutateAsync({
-        // Only role and text go back to the server, not the tool calls of the previous answers.
-        request: {
-          messages: withQuestion.map(({ role, content: messageContent }) => ({ role, content: messageContent })),
-        },
+        request: { conversationId, content },
         onEvent: (event) => setDraft((current) => applyEvent(current, event)),
         signal: controller.signal,
       });
-      setConversation([...withQuestion, { ...result.message, toolCalls: result.toolCalls, actions: result.actions }]);
+      // The first answer creates the conversation: open it (the cache already has its messages).
+      if (!conversationId) setSearchParams({ [ConversationParam]: String(result.conversation.id) }, { replace: true });
     } catch (error) {
-      // Give the question back, so it can be sent again or changed.
-      setConversation(conversation);
+      // Not saved: give the question back, so it can be sent again or changed.
       setText(content);
       if (!controller.signal.aborted) {
         snackbar.error(
@@ -109,147 +131,190 @@ const AssistantView: React.FC = () => {
       }
     } finally {
       abortRef.current = null;
+      setPendingQuestion(null);
       setDraft(EmptyDraft);
     }
   };
 
   const stop = () => abortRef.current?.abort();
 
-  // Kept with the conversation, so the card still says "sent" after a page change or reload.
-  const markActionSent = (itemIndex: number, actionIndex: number, recipients: string[]) =>
-    setConversation((current) =>
-      current.map((item, index) =>
-        index === itemIndex
-          ? {
-              ...item,
-              actions: item.actions?.map((action, i) =>
-                i === actionIndex ? { ...action, sentTo: recipients } : action,
-              ),
-            }
-          : item,
-      ),
+  // Saved with the conversation, so the card still says "sent" when it is opened again.
+  const markActionSent = (messageId: number, actionIndex: number, recipients: string[]) => {
+    if (!conversationId) return;
+    markActionSentMutation.mutate(
+      { id: conversationId, messageId, actionIndex, recipients },
+      {
+        onError: () =>
+          snackbar.warning(
+            'L’estratto conto è in coda, ma non sono riuscito a segnarlo come inviato nella conversazione.',
+          ),
+      },
     );
-
-  const restart = () => {
-    setConversation([]);
-    setText('');
   };
 
-  const showDraft = chatMutation.isPending && (draft.content !== '' || draft.toolCalls.length > 0);
+  const isPending = chatMutation.isPending;
+  const showDraft = isPending && (draft.content !== '' || draft.toolCalls.length > 0);
   const status = draft.runningTool
     ? `${getAssistantToolLabel(draft.runningTool.name)}…`
     : draft.content
       ? null
       : 'Sto pensando…';
+  const isEmpty = messages.length === 0 && pendingQuestion === null;
+
+  const list = (
+    <AssistantConversationList
+      selectedId={conversationId}
+      disabled={isPending}
+      onSelect={openConversation}
+      onNew={() => openConversation(undefined)}
+      onDeleted={(id) => {
+        if (id === conversationId) openConversation(undefined);
+      }}
+    />
+  );
+
+  const renderBody = () => {
+    if (conversationId && conversationQuery.isPending) {
+      return (
+        <Stack sx={{ m: 'auto' }}>
+          <CircularProgress size={28} />
+        </Stack>
+      );
+    }
+    if (conversationId && conversationQuery.isError) {
+      return (
+        <Stack sx={{ alignItems: 'center', textAlign: 'center', gap: 2, m: 'auto' }}>
+          <Typography variant="body2" color="textSecondary">
+            {getApiErrorMessage(conversationQuery.error, 'Non è stato possibile aprire la conversazione.')}
+          </Typography>
+          <Button variant="outlined" onClick={() => openConversation(undefined)}>
+            Nuova conversazione
+          </Button>
+        </Stack>
+      );
+    }
+    if (isEmpty) {
+      return (
+        <Stack sx={{ alignItems: 'center', textAlign: 'center', gap: 2, m: 'auto', maxWidth: 520 }}>
+          <AutoAwesomeOutlined color="primary" sx={{ fontSize: 40 }} />
+          <Typography variant="h6">Chiedi qualcosa sui dati di Aries</Typography>
+          <Typography variant="body2" color="textSecondary">
+            Per ora l’assistente può consultare clienti, fatture e scadenze e preparare l’invio di un estratto conto.
+            Non modifica nulla e non invia niente da solo: l’estratto conto parte solo quando lo confermi.
+          </Typography>
+          <Stack sx={{ gap: 1, width: '100%' }}>
+            {Suggestions.map((suggestion) => (
+              <Button key={suggestion} variant="outlined" size="small" onClick={() => void send(suggestion)}>
+                {suggestion}
+              </Button>
+            ))}
+          </Stack>
+        </Stack>
+      );
+    }
+    return (
+      <>
+        {messages.map((message) => (
+          <AssistantMessageBubble
+            key={message.id}
+            item={message}
+            onActionSent={(actionIndex, recipients) => markActionSent(message.id, actionIndex, recipients)}
+          />
+        ))}
+        {pendingQuestion !== null ? <AssistantMessageBubble item={{ role: 'user', content: pendingQuestion }} /> : null}
+        {showDraft ? (
+          <AssistantMessageBubble item={{ role: 'assistant', content: draft.content, toolCalls: draft.toolCalls }} />
+        ) : null}
+        {isPending && status ? (
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', color: 'text.secondary' }}>
+            <CircularProgress size={16} />
+            <Typography variant="body2">{status}</Typography>
+          </Stack>
+        ) : null}
+      </>
+    );
+  };
 
   return (
     <PageContainer sx={{ height: '100%', minHeight: 0, gap: 2 }}>
       <ListPageHeader
         title="Assistente AI"
         endActions={
-          <Button
-            variant="outlined"
-            startIcon={<RestartAlt />}
-            onClick={restart}
-            disabled={!conversation.length || chatMutation.isPending}
-          >
-            Nuova conversazione
-          </Button>
+          isNarrow ? (
+            <Button variant="outlined" startIcon={<History />} onClick={() => setListOpen(true)}>
+              Conversazioni
+            </Button>
+          ) : null
         }
       />
 
-      <Box
-        ref={scrollRef}
-        sx={{
-          flexGrow: 1,
-          minHeight: 240,
-          overflowY: 'auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 1.5,
-          p: 2,
-          borderRadius: 2,
-          bgcolor: 'grey.50',
-          border: '1px solid',
-          borderColor: 'divider',
-        }}
-      >
-        {conversation.length === 0 ? (
-          <Stack sx={{ alignItems: 'center', textAlign: 'center', gap: 2, m: 'auto', maxWidth: 520 }}>
-            <AutoAwesomeOutlined color="primary" sx={{ fontSize: 40 }} />
-            <Typography variant="h6">Chiedi qualcosa sui dati di Aries</Typography>
-            <Typography variant="body2" color="textSecondary">
-              Per ora l’assistente può consultare clienti, fatture e scadenze e preparare l’invio di un estratto conto.
-              Non modifica nulla e non invia niente da solo: l’estratto conto parte solo quando lo confermi.
-            </Typography>
-            <Stack sx={{ gap: 1, width: '100%' }}>
-              {Suggestions.map((suggestion) => (
-                <Button key={suggestion} variant="outlined" size="small" onClick={() => void send(suggestion)}>
-                  {suggestion}
-                </Button>
-              ))}
-            </Stack>
-          </Stack>
+      <Stack direction="row" sx={{ flexGrow: 1, minHeight: 0, gap: 2 }}>
+        {isNarrow ? (
+          <Drawer anchor="left" open={listOpen} onClose={() => setListOpen(false)}>
+            <Box sx={{ width: 300, height: '100%', p: 2 }}>{list}</Box>
+          </Drawer>
         ) : (
-          conversation.map((item, index) => (
-            <AssistantMessageBubble
-              key={index}
-              item={item}
-              onActionSent={(actionIndex, recipients) => markActionSent(index, actionIndex, recipients)}
-            />
-          ))
+          <Box sx={{ width: 280, flexShrink: 0, minHeight: 0 }}>{list}</Box>
         )}
-        {showDraft ? (
-          <AssistantMessageBubble item={{ role: 'assistant', content: draft.content, toolCalls: draft.toolCalls }} />
-        ) : null}
-        {chatMutation.isPending && status ? (
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', color: 'text.secondary' }}>
-            <CircularProgress size={16} />
-            <Typography variant="body2">{status}</Typography>
-          </Stack>
-        ) : null}
-      </Box>
 
-      <Stack spacing={0.5}>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-end' }}>
-          <TextField
-            fullWidth
-            multiline
-            maxRows={6}
-            size="small"
-            placeholder="Scrivi una domanda"
-            value={text}
-            disabled={chatMutation.isPending}
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={(event) => {
-              // Enter sends, Shift+Enter goes to a new line.
-              if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
-                void send(text);
-              }
+        <Stack sx={{ flexGrow: 1, minWidth: 0, minHeight: 0, gap: 1 }}>
+          {conversation ? <AssistantConversationTitle conversation={conversation} /> : null}
+
+          <Box
+            ref={scrollRef}
+            sx={{
+              flexGrow: 1,
+              minHeight: 240,
+              overflowY: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 1.5,
+              p: 2,
+              borderRadius: 2,
+              bgcolor: 'grey.50',
+              border: '1px solid',
+              borderColor: 'divider',
             }}
-            slotProps={{ htmlInput: { maxLength: MaxMessageLength } }}
-          />
-          {chatMutation.isPending ? (
-            <Button variant="outlined" onClick={stop} sx={{ minWidth: 0, px: 2, height: 40 }} aria-label="Interrompi">
-              <Stop fontSize="small" />
-            </Button>
-          ) : (
-            <Button
-              variant="contained"
-              onClick={() => void send(text)}
-              disabled={!text.trim()}
-              sx={{ minWidth: 0, px: 2, height: 40 }}
-              aria-label="Invia"
-            >
-              <Send fontSize="small" />
-            </Button>
-          )}
+          >
+            {renderBody()}
+          </Box>
+
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-end' }}>
+            <TextField
+              fullWidth
+              multiline
+              maxRows={6}
+              size="small"
+              placeholder="Scrivi una domanda"
+              value={text}
+              disabled={isPending || (!!conversationId && !conversationQuery.isSuccess)}
+              onChange={(event) => setText(event.target.value)}
+              onKeyDown={(event) => {
+                // Enter sends, Shift+Enter goes to a new line.
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  void send(text);
+                }
+              }}
+              slotProps={{ htmlInput: { maxLength: MaxMessageLength } }}
+            />
+            {isPending ? (
+              <Button variant="outlined" onClick={stop} sx={{ minWidth: 0, px: 2, height: 40 }} aria-label="Interrompi">
+                <Stop fontSize="small" />
+              </Button>
+            ) : (
+              <Button
+                variant="contained"
+                onClick={() => void send(text)}
+                disabled={!text.trim() || (!!conversationId && !conversationQuery.isSuccess)}
+                sx={{ minWidth: 0, px: 2, height: 40 }}
+                aria-label="Invia"
+              >
+                <Send fontSize="small" />
+              </Button>
+            )}
+          </Stack>
         </Stack>
-        <Typography variant="caption" color="textSecondary">
-          L’assistente può sbagliare: controlla i dati importanti nelle pagine di Aries. Le domande e i dati consultati
-          vengono inviati al servizio AI configurato per questa installazione.
-        </Typography>
       </Stack>
     </PageContainer>
   );
