@@ -347,7 +347,7 @@ When extending system subscription flows:
 - The send button becomes "Interrompi" while answering (aborts the request, the question goes back into the input); leaving the page aborts too.
 - An answer can carry `actions` (stream event `action`): `AssistantActionCard` shows the data computed by the server and a confirmation button; today only `send_customer_statement` (`useSendCustomerInvoicesStatement`, `POST customer/{id}/invoices-statement/send`). Nothing runs without the button. The sent state (`sentTo`) is saved with the message (`useMarkAssistantActionSent`, optimistic: the button must not offer the send again even if saving fails).
 - Each answer shows the tools the assistant called as chips (`assistantToolLabels.ts`, keep in sync with the backend `Mcp/AriesMcpTools.cs`), with the arguments in the tooltip.
-- Answers are plain text (`white-space: pre-line`): the backend system prompt asks for no Markdown. Change both together if Markdown rendering is added.
+- Assistant answers are Markdown, rendered by `AssistantMarkdown` (`react-markdown` + `remark-gfm`, MUI components; the backend system prompt asks for Markdown: change both together). Raw HTML is never rendered and images show only their alt text: the answer may repeat customer data, and an image would be fetched without a click. User questions stay plain text (`white-space: pre-line`).
 - When the installation has no active `assistente_aries` configuration the server answers 400 with the reason, shown as a toast.
 
 ## Notes For Report Outputs
