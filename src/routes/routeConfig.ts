@@ -72,6 +72,7 @@ export const RouteConfig = {
   ReportNew: defineRoute('reports/new'),
   ReportFromMobile: defineRoute('reports/from-mobile'),
   ReportEdit: defineRoute('reports/:year/:reportId/edit'),
+  ReportGroupList: defineRoute('report-groups'),
   DdtList: defineRoute('ddts'),
   DdtNew: defineRoute('ddts/new'),
   DdtSettings: defineRoute('ddts/settings'),

@@ -49,6 +49,7 @@ const CampaignListView = asyncComponent(() => import('../views/campaigns/list/Ca
 const CampaignNewView = asyncComponent(() => import('../views/campaigns/new/CampaignNewView'));
 const CampaignDetailView = asyncComponent(() => import('../views/campaigns/detail/CampaignDetailView'));
 const EmailListView = asyncComponent(() => import('../views/emails/EmailListView'));
+const ReportGroupListView = asyncComponent(() => import('../views/report-groups/list/ReportGroupListView'));
 const DdtListView = asyncComponent(() => import('../views/ddts/list/DdtListView'));
 const DdtEditorView = asyncComponent(() => import('../views/ddts/editor/DdtEditorView'));
 const DdtSettingsView = asyncComponent(() => import('../views/ddts/settings/DdtSettingsView'));
@@ -295,6 +296,14 @@ const routes: RouteObject[] = [
             element: (
               <ModuleGuard moduleId={AriesModule.Emails}>
                 <EmailListView />
+              </ModuleGuard>
+            ),
+          },
+          {
+            path: RouteConfig.ReportGroupList.template,
+            element: (
+              <ModuleGuard moduleId={AriesModule.ReportGroups}>
+                <ReportGroupListView />
               </ModuleGuard>
             ),
           },
