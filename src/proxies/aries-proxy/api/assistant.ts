@@ -3,7 +3,15 @@ import ariesServicesClient from '~/clients/aries-services-client';
 import { apiObjToJsonObj } from '~/utils/obj-mapper';
 import { readServerSentEvents } from '~/utils/sse-utils';
 
-import { AssistantChatEvent, AssistantChatRequest, AssistantChatResponse } from '~/types/aries-proxy/assistant';
+import {
+  AssistantChatEvent,
+  AssistantChatRequest,
+  AssistantChatResponse,
+  AssistantConversation,
+  AssistantConversationDetail,
+  AssistantConversationList,
+  AssistantConversationMessage,
+} from '~/types/aries-proxy/assistant';
 
 /** The answer failed after the stream had started; the message is for the user. */
 export class AssistantChatStreamError extends Error {}
@@ -53,3 +61,23 @@ export const streamAssistantChat = async (
   if (!result) throw new AssistantChatStreamError('La risposta si è interrotta. Riprova.');
   return result;
 };
+
+// Saved conversations of the user
+
+export const getAssistantConversations = () =>
+  ariesServicesClient.get<AssistantConversationList>('assistant/conversations');
+
+export const getAssistantConversation = (id: number) =>
+  ariesServicesClient.get<AssistantConversationDetail>(`assistant/conversations/${id}`);
+
+export const renameAssistantConversation = (id: number, title: string) =>
+  ariesServicesClient.put<AssistantConversation>(`assistant/conversations/${id}/title`, { title });
+
+/** Also deletes its sessions on the AI service: fails (and keeps the conversation) if the service can't. */
+export const deleteAssistantConversation = (id: number) => ariesServicesClient.delete(`assistant/conversations/${id}`);
+
+export const markAssistantActionSent = (id: number, messageId: number, actionIndex: number, recipients: string[]) =>
+  ariesServicesClient.post<AssistantConversationMessage>(
+    `assistant/conversations/${id}/messages/${messageId}/actions/${actionIndex}/sent`,
+    { recipients },
+  );
