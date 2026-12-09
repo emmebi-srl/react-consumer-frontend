@@ -8,7 +8,16 @@ import {
   SystemPeriodicCheckRequest,
   SystemResponse,
   SystemSearchRequest,
+  SystemSubscriptionCampaignRequest,
 } from '~/types/aries-proxy/systems';
+
+/** Creates the subscription proposal of a system (campaign sender), like the Android app. */
+export const createSystemSubscriptionCampaignRequest = (
+  systemId: number,
+  request: SystemSubscriptionCampaignRequest,
+) => {
+  return ariesServicesClient.post<void>(`system/${systemId}/subscription-campaign-request`, request);
+};
 
 type SystemApiResponse = System[] | SystemResponse;
 

@@ -6,6 +6,8 @@ const assistantToolLabels: Record<string, string> = {
   get_invoice: 'Dettaglio fattura',
   search_installments: 'Scadenze fatture',
   prepare_customer_statement: 'Prepara estratto conto',
+  prepare_email: 'Prepara email',
+  prepare_subscription_campaign: 'Prepara proposta abbonamento',
   get_customer_overview: 'Prospetto cliente',
   search_systems: 'Ricerca impianti',
   get_system: 'Scheda impianto',

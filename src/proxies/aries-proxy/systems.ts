@@ -1,11 +1,18 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import _isEmpty from 'lodash/isEmpty';
-import { getExpiringSystemComponents, getSystemPeriodicChecks, getSystems, getSystemsMetadata } from './api/systems';
+import {
+  createSystemSubscriptionCampaignRequest,
+  getExpiringSystemComponents,
+  getSystemPeriodicChecks,
+  getSystems,
+  getSystemsMetadata,
+} from './api/systems';
 import {
   System,
   SystemExpiringComponentRequest,
   SystemPeriodicCheckRequest,
   SystemSearchRequest,
+  SystemSubscriptionCampaignRequest,
 } from '~/types/aries-proxy/systems';
 
 const SystemListPageSize = 100;
@@ -18,6 +25,14 @@ export const SystemsQueryKeys = {
   byIds: (systemIds: number[]) => ['systems', 'byIds', [...systemIds].sort((a, b) => a - b)] as const,
   periodicChecks: (params: SystemPeriodicCheckRequest) => ['systems', 'periodic-checks', params] as const,
   expiringComponents: (params: SystemExpiringComponentRequest) => ['systems', 'expiring-components', params] as const,
+};
+
+/** Creates the subscription proposal of a system (confirmed from the assistant chat). */
+export const useCreateSystemSubscriptionCampaignRequest = () => {
+  return useMutation({
+    mutationFn: async ({ systemId, request }: { systemId: number; request: SystemSubscriptionCampaignRequest }) =>
+      (await createSystemSubscriptionCampaignRequest(systemId, request)).data,
+  });
 };
 
 export const useSystemPeriodicChecks = (params: SystemPeriodicCheckRequest) => {

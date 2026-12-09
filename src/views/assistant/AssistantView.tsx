@@ -223,7 +223,10 @@ const AssistantView: React.FC = () => {
         ))}
         {pendingQuestion !== null ? <AssistantMessageBubble item={{ role: 'user', content: pendingQuestion }} /> : null}
         {showDraft ? (
-          <AssistantMessageBubble item={{ role: 'assistant', content: draft.content, toolCalls: draft.toolCalls }} />
+          <AssistantMessageBubble
+            item={{ role: 'assistant', content: draft.content, toolCalls: draft.toolCalls }}
+            isStreaming
+          />
         ) : null}
         {isPending && status ? (
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', color: 'text.secondary' }}>
