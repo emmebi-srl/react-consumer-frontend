@@ -17,6 +17,7 @@ import {
   getCustomers,
   getCustomersMetadata,
   searchCustomers,
+  sendCustomerInvoicesStatement,
   updateCustomer,
   updateCustomerContact,
   updateCustomerDestination,
@@ -285,5 +286,14 @@ export const useDeleteCustomerDestination = () => {
     onError: (err, data) => exceptionLogger.captureException(err, { extra: data }),
     onSuccess: (_data, variables) =>
       queryClient.invalidateQueries({ queryKey: CustomersQueryKeys.byId(variables.customerId) }),
+  });
+};
+
+/** Queues the invoices statement of the customer in its campaign (confirmed from the assistant chat). */
+export const useSendCustomerInvoicesStatement = () => {
+  const exceptionLogger = useExceptionLogger();
+  return useMutation({
+    mutationFn: async (customerId: number) => (await sendCustomerInvoicesStatement(customerId)).data,
+    onError: (err, customerId) => exceptionLogger.captureException(err, { extra: { customerId } }),
   });
 };

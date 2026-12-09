@@ -10,6 +10,7 @@ import {
   CustomerDestination,
   CustomerDestinationCreateRequest,
   CustomerDestinationUpdateRequest,
+  CustomerInvoicesStatementSendResult,
   CustomerList,
   CustomerSearchRequest,
   CustomerStatusList,
@@ -46,6 +47,11 @@ export const getCustomerInvoicesStatementPdf = (id: number) => {
   return ariesServicesClient.get<ArrayBuffer>(`customer/${id}/invoices-statement/pdf`, {
     responseType: 'arraybuffer',
   });
+};
+
+/** Queues the invoices statement in the "Estratto conto cliente" campaign, as the statement of this month. */
+export const sendCustomerInvoicesStatement = (id: number) => {
+  return ariesServicesClient.post<CustomerInvoicesStatementSendResult>(`customer/${id}/invoices-statement/send`);
 };
 
 export const createCustomer = (model: CustomerCreateRequest) => {
