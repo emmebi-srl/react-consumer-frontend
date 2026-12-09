@@ -29,6 +29,7 @@ import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
 import RequestQuoteOutlined from '@mui/icons-material/RequestQuoteOutlined';
 import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
 import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined';
+import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined';
 import ReceiptOutlined from '@mui/icons-material/ReceiptOutlined';
@@ -114,6 +115,12 @@ const sections: SidebarSection[] = [
         path: RouteConfig.ReportList.buildLink(),
         icon: <AssignmentOutlined />,
         moduleId: AriesModule.Reports,
+      },
+      {
+        label: 'Resoconti',
+        path: RouteConfig.ReportGroupList.buildLink(),
+        icon: <FactCheckOutlined />,
+        moduleId: AriesModule.ReportGroups,
       },
       {
         label: 'DDT',
