@@ -23,6 +23,7 @@ import {
 import MenuIcon from '@mui/icons-material/Menu';
 import UnfoldMore from '@mui/icons-material/UnfoldMore';
 import DashboardOutlined from '@mui/icons-material/DashboardOutlined';
+import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
 import HomeWorkOutlined from '@mui/icons-material/HomeWorkOutlined';
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
@@ -75,7 +76,10 @@ interface SidebarSection {
 
 const sections: SidebarSection[] = [
   {
-    items: [{ label: 'Dashboard', path: RouteConfig.Dashboard.buildLink(), icon: <DashboardOutlined /> }],
+    items: [
+      { label: 'Dashboard', path: RouteConfig.Dashboard.buildLink(), icon: <DashboardOutlined /> },
+      { label: 'Assistente AI', path: RouteConfig.Assistant.buildLink(), icon: <AutoAwesomeOutlined /> },
+    ],
   },
   {
     title: 'Anagrafiche',
