@@ -217,8 +217,33 @@ export interface CustomerInvoicesStatementSendPreview {
   expiredAmount: number;
   expiringAmount: number;
   alreadySentThisMonth: boolean;
+  /** Only for a customer without billing contact: its contacts with an email. */
+  contactsWithEmail?: CustomerInvoicesStatementContact[];
+  /** Existing contact that becomes the billing contact when the user confirms. */
+  billingContactId?: number;
+  billingContactName?: string;
+  /** New billing contact created when the user confirms. */
+  newBillingContactEmail?: string;
+  newBillingContactName?: string;
   canSend: boolean;
   reason: string | null;
+}
+
+export interface CustomerInvoicesStatementContact {
+  contactId: number;
+  name?: string;
+  email: string;
+  isMain: boolean;
+}
+
+/**
+ * Optional body of customer/{id}/invoices-statement/send, for a customer without billing contact: the contact is set
+ * as billing contact (or created) before sending.
+ */
+export interface CustomerInvoicesStatementSendRequest {
+  billingContactId?: number;
+  newBillingContactEmail?: string;
+  newBillingContactName?: string;
 }
 
 /** POST customer/{id}/invoices-statement/send: the statement is queued in the campaign. */

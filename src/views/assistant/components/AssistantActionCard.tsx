@@ -28,10 +28,21 @@ const StatementActionCard: React.FC<CardProps & { statement: CustomerInvoicesSta
 }) => {
   const snackbar = useSnackbar();
   const sendMutation = useSendCustomerInvoicesStatement();
+  const setsBillingContact = statement.billingContactId != null || !!statement.newBillingContactEmail;
 
   const send = async () => {
     try {
-      const result = await sendMutation.mutateAsync(statement.customerId);
+      const result = await sendMutation.mutateAsync({
+        customerId: statement.customerId,
+        // Only for a customer without billing contact: the server sets it (or creates it) before sending.
+        request: setsBillingContact
+          ? {
+              billingContactId: statement.billingContactId,
+              newBillingContactEmail: statement.newBillingContactEmail,
+              newBillingContactName: statement.newBillingContactName,
+            }
+          : undefined,
+      });
       onSent(result.recipients);
       snackbar.success('Estratto conto messo in coda per l’invio');
     } catch (error) {
@@ -46,6 +57,18 @@ const StatementActionCard: React.FC<CardProps & { statement: CustomerInvoicesSta
         {toEuro(statement.totalAmount)} (scaduto {toEuro(statement.expiredAmount)}, in scadenza{' '}
         {toEuro(statement.expiringAmount)})
       </AssistantActionField>
+      {setsBillingContact ? (
+        <Typography variant="caption" color={sentTo ? 'textSecondary' : 'warning.main'}>
+          {statement.billingContactId != null
+            ? `${sentTo ? 'Segnato' : 'Verrà segnato'} come contatto di fatturazione: ${
+                statement.billingContactName ?? `contatto ${statement.billingContactId}`
+              } (${statement.recipients.join(', ')}).`
+            : `${sentTo ? 'Creato' : 'Verrà creato'} il contatto di fatturazione ${
+                statement.newBillingContactName ? `${statement.newBillingContactName} ` : ''
+              }(${statement.newBillingContactEmail}).`}{' '}
+          Riceverà anche gli estratti conto mensili.
+        </Typography>
+      ) : null}
       {statement.unsubscribedRecipients.length ? (
         <Typography variant="caption" color="textSecondary">
           Esclusi perché disiscritti: {statement.unsubscribedRecipients.join(', ')}
@@ -72,7 +95,11 @@ const StatementActionCard: React.FC<CardProps & { statement: CustomerInvoicesSta
               disabled={sendMutation.isPending}
               onClick={() => void send()}
             >
-              Invia estratto conto
+              {setsBillingContact
+                ? statement.billingContactId != null
+                  ? 'Segna contatto di fatturazione e invia'
+                  : 'Crea contatto di fatturazione e invia'
+                : 'Invia estratto conto'}
             </Button>
           </Box>
         </>
