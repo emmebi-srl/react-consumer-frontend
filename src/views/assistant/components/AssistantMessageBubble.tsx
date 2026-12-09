@@ -2,6 +2,7 @@ import { Box, Chip, Stack, Tooltip, Typography } from '@mui/material';
 import { AssistantMessage, AssistantToolCall } from '~/types/aries-proxy/assistant';
 import { getAssistantToolLabel } from '../assistantToolLabels';
 import AssistantActionCard, { AssistantConversationAction } from './AssistantActionCard';
+import AssistantMarkdown from './AssistantMarkdown';
 
 export interface AssistantConversationItem extends AssistantMessage {
   /** Only on assistant answers: what it looked up to answer. */
@@ -52,7 +53,7 @@ const AssistantMessageBubble: React.FC<Props> = ({ item, onActionSent }) => {
     <Stack sx={{ alignItems: isUser ? 'flex-end' : 'flex-start' }}>
       <Box
         sx={{
-          maxWidth: { xs: '90%', sm: '75%' },
+          maxWidth: isUser ? { xs: '90%', sm: '75%' } : { xs: '95%', sm: '85%' },
           px: 1.5,
           py: 1,
           borderRadius: 2,
@@ -65,9 +66,13 @@ const AssistantMessageBubble: React.FC<Props> = ({ item, onActionSent }) => {
           boxShadow: '0 1px 1px rgba(0,0,0,0.06)',
         }}
       >
-        <Typography variant="body2" sx={{ whiteSpace: 'pre-line', wordBreak: 'break-word' }}>
-          {item.content}
-        </Typography>
+        {isUser ? (
+          <Typography variant="body2" sx={{ whiteSpace: 'pre-line', wordBreak: 'break-word' }}>
+            {item.content}
+          </Typography>
+        ) : (
+          <AssistantMarkdown content={item.content} />
+        )}
         {item.toolCalls?.length ? <ToolCallChips toolCalls={item.toolCalls} /> : null}
         {item.actions?.map((action, index) => (
           <AssistantActionCard key={index} action={action} onSent={(recipients) => onActionSent?.(index, recipients)} />
