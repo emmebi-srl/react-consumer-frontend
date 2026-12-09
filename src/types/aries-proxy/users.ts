@@ -119,6 +119,7 @@ export const AriesModule = {
   Products: 2,
   Invoices: 3,
   Reports: 4,
+  ReportGroups: 5,
   Ddts: 6,
   Quotes: 9,
   Systems: 10,
