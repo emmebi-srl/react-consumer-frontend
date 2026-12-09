@@ -3,6 +3,7 @@ import AppRoot from './AppRoot';
 import { RouteConfig } from './routeConfig';
 import { ModuleGuard } from './ModuleGuard';
 import { AdminGuard } from './AdminGuard';
+import { AssistantGuard } from './AssistantGuard';
 import { AriesModule } from '~/types/aries-proxy/users';
 import asyncComponent from '~/components/AsyncComponent';
 import { PublicGuard } from './PublicGuard';
@@ -150,9 +151,14 @@ const routes: RouteObject[] = [
             element: <DashboardView />,
           },
           {
-            // No module: the MCP tools behind the assistant check the module of each data (Clienti, Fatture).
+            // No module: role "AI Assistant" + company configuration; the MCP tools behind it check the module of
+            // each data (Clienti, Fatture).
             path: RouteConfig.Assistant.template,
-            element: <AssistantView />,
+            element: (
+              <AssistantGuard>
+                <AssistantView />
+              </AssistantGuard>
+            ),
           },
           {
             path: RouteConfig.CompanySettings.template,
