@@ -15,6 +15,8 @@ const assistantToolLabels: Record<string, string> = {
   search_reports: 'Ricerca rapporti',
   search_report_groups: 'Ricerca resoconti',
   search_quotes: 'Ricerca preventivi',
+  get_customer_contact_history: 'Storico contatti cliente',
+  get_email: 'Dettaglio email',
 };
 
 export const getAssistantToolLabel = (name: string) => assistantToolLabels[name] ?? name;
