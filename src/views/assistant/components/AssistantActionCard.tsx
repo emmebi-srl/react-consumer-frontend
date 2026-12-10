@@ -9,6 +9,7 @@ import { formatMoney, newMoney } from '~/utils/money';
 import AssistantActionFrame, { AssistantActionDone, AssistantActionField } from './AssistantActionFrame';
 import AssistantEmailActionCard from './AssistantEmailActionCard';
 import AssistantSubscriptionCampaignActionCard from './AssistantSubscriptionCampaignActionCard';
+import AssistantTicketActionCard from './AssistantTicketActionCard';
 
 /** An action proposed by the assistant, with what happened to it (sentTo, kept with the conversation). */
 export type AssistantConversationAction = AssistantAction;
@@ -131,6 +132,8 @@ const AssistantActionCard: React.FC<Props> = ({ action, onSent }) => {
           onSent={onSent}
         />
       );
+    case 'create_ticket':
+      return <AssistantTicketActionCard ticket={action.ticket} sentTo={action.sentTo} onSent={onSent} />;
     default:
       return null;
   }

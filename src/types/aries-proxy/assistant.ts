@@ -35,10 +35,60 @@ export type AssistantAction = (
   | { type: 'send_customer_statement'; customerStatement: CustomerInvoicesStatementSendPreview }
   | { type: 'send_email'; email: AssistantEmailPreview }
   | { type: 'send_subscription_campaign'; subscriptionCampaign: AssistantSubscriptionCampaignPreview }
+  | { type: 'create_ticket'; ticket: AssistantTicketPreview }
 ) & {
-  /** Set once confirmed: the recipients it was sent or queued for. */
+  /**
+   * Set once confirmed: the recipients it was sent or queued for. For create_ticket: the id of the created ticket,
+   * then its title.
+   */
   sentTo?: string[];
 };
+
+/** A choice of a field prepared by the assistant (ticket causal, intervention type, system...). */
+export interface AssistantOption {
+  id: number;
+  name: string;
+}
+
+/** An open ticket that may already be the same request. */
+export interface AssistantOpenTicket {
+  id: number;
+  number?: string;
+  date?: string;
+  description?: string;
+  status?: string;
+}
+
+/**
+ * A ticket prepared by the assistant (tool prepare_ticket). The button creates it with POST ticket/new, like the
+ * ticket form.
+ */
+export interface AssistantTicketPreview {
+  customerId: number;
+  customerName?: string;
+  systemId?: number;
+  systemDescription?: string;
+  description?: string;
+  causalId?: number;
+  causalName?: string;
+  interventionTypeId?: number;
+  interventionTypeName?: string;
+  requestChannelId?: number;
+  requestChannelName?: string;
+  /** 0 low, 1 medium, 2 high. */
+  urgency: number;
+  urgencyName: string;
+  /** yyyy-MM-dd */
+  expirationDate?: string;
+  causals: AssistantOption[];
+  interventionTypes: AssistantOption[];
+  requestChannels: AssistantOption[];
+  customerSystems?: AssistantOption[];
+  openTickets?: AssistantOpenTicket[];
+  warnings: string[];
+  canSend: boolean;
+  reason?: string;
+}
 
 /** An address (email or phone) of a customer contact. */
 export interface AssistantRecipient {

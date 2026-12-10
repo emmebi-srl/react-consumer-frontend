@@ -6,6 +6,7 @@ import { ModalProvider } from '~/modals/Modal';
 import { sendCustomerInvoicesStatement } from '~/proxies/aries-proxy/api/customers';
 import { sendEmail } from '~/proxies/aries-proxy/api/emails';
 import { createSystemSubscriptionCampaignRequest } from '~/proxies/aries-proxy/api/systems';
+import { createTicket } from '~/proxies/aries-proxy/api/tickets';
 import { AssistantAction } from '~/types/aries-proxy/assistant';
 import { EmailStatusId } from '~/types/aries-proxy/emails';
 import AssistantActionCard from './AssistantActionCard';
@@ -24,6 +25,38 @@ vi.mock('~/proxies/aries-proxy/api/systems', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   createSystemSubscriptionCampaignRequest: vi.fn(() => Promise.resolve({ data: undefined })),
 }));
+
+vi.mock('~/proxies/aries-proxy/api/tickets', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  createTicket: vi.fn(() =>
+    Promise.resolve({ data: { list: [{ id: 901, ticketId: 172, ticketYear: 2026, customerId: 5 }] } }),
+  ),
+}));
+
+const ticketAction: AssistantAction = {
+  type: 'create_ticket',
+  ticket: {
+    customerId: 5,
+    customerName: 'ROSSI SRL',
+    systemId: 7,
+    systemDescription: 'ANTIFURTO',
+    description: 'Rinnovare la SIM scaduta del comunicatore',
+    causalId: 2,
+    causalName: 'MANUTENZIONE',
+    interventionTypeId: 2,
+    interventionTypeName: 'INTERVENTO TECNICO',
+    requestChannelId: 1,
+    requestChannelName: 'TELEFONO',
+    urgency: 2,
+    urgencyName: 'Alta',
+    expirationDate: '2027-01-15',
+    causals: [],
+    interventionTypes: [],
+    requestChannels: [],
+    warnings: ['C’è già un ticket aperto: controlla che non sia la stessa richiesta.'],
+    canSend: true,
+  },
+};
 
 const emailAction: AssistantAction = {
   type: 'send_email',
@@ -124,6 +157,27 @@ describe('AssistantActionCard', () => {
 
     expect(screen.queryByRole('button', { name: 'Invia email' })).toBeNull();
     expect(screen.getByText(/Inviata/)).toBeTruthy();
+  });
+
+  it('creates the ticket with the data of the summary and remembers its id and title', async () => {
+    const onSent = renderCard(ticketAction);
+
+    expect(screen.getByText('15/01/2027')).toBeTruthy();
+    expect(screen.getByText(/già un ticket aperto/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Crea ticket' }));
+
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(['901', 'Ticket 172/2026']));
+    expect(createTicket).toHaveBeenCalledWith({
+      customerId: 5,
+      systemId: 7,
+      description: 'Rinnovare la SIM scaduta del comunicatore',
+      causalId: 2,
+      interventionTypeId: 2,
+      requestChannelId: 1,
+      urgency: 2,
+      expirationDate: '2027-01-15',
+      workMinutes: 0,
+    });
   });
 
   it('creates the subscription proposal with the data of the summary', async () => {
