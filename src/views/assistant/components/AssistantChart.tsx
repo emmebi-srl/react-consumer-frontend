@@ -29,8 +29,9 @@ import {
   YAxis,
 } from 'recharts';
 import {
-  ASSISTANT_CHART_COLORS,
   AssistantChartSpec,
+  assistantChartPointColor,
+  assistantChartSeriesColor,
   formatAssistantChartTick,
   formatAssistantChartValue,
 } from '../assistantChartSpec';
@@ -40,7 +41,6 @@ const AXIS_COLOR = '#d6d6d6';
 const AXIS_TEXT = { fontSize: 11, fill: '#6b6b6b' };
 const LEGEND_STYLE = { fontSize: 12 };
 
-const colorOf = (index: number) => ASSISTANT_CHART_COLORS[index % ASSISTANT_CHART_COLORS.length];
 const seriesKey = (index: number) => `s${index}`;
 
 /** Chart of an assistant answer (`chart` block). "Dati" shows the same numbers as a table. */
@@ -100,7 +100,7 @@ const AssistantChart: React.FC<{ chart: AssistantChartSpec }> = ({ chart }) => {
                   isAnimationActive={false}
                 >
                   {rows.map((row, index) => (
-                    <Cell key={String(row.label)} fill={colorOf(index)} />
+                    <Cell key={String(row.label)} fill={assistantChartPointColor(chart, index)} />
                   ))}
                 </Pie>
                 <Tooltip formatter={formatValue} />
@@ -164,9 +164,9 @@ const CartesianChart = ({ chart, rows, formatValue, ...containerProps }: Cartesi
             dataKey={seriesKey(index)}
             name={series.name}
             type="monotone"
-            stroke={colorOf(index)}
+            stroke={assistantChartSeriesColor(chart, index)}
             strokeWidth={2}
-            dot={{ r: 4, strokeWidth: 2, stroke: '#ffffff', fill: colorOf(index) }}
+            dot={{ r: 4, strokeWidth: 2, stroke: '#ffffff', fill: assistantChartSeriesColor(chart, index) }}
             activeDot={{ r: 5 }}
             connectNulls
             isAnimationActive={false}
@@ -186,9 +186,9 @@ const CartesianChart = ({ chart, rows, formatValue, ...containerProps }: Cartesi
             name={series.name}
             type="monotone"
             stackId={stackId}
-            stroke={colorOf(index)}
+            stroke={assistantChartSeriesColor(chart, index)}
             strokeWidth={2}
-            fill={colorOf(index)}
+            fill={assistantChartSeriesColor(chart, index)}
             fillOpacity={0.2}
             isAnimationActive={false}
           />
@@ -205,13 +205,20 @@ const CartesianChart = ({ chart, rows, formatValue, ...containerProps }: Cartesi
           dataKey={seriesKey(index)}
           name={series.name}
           stackId={stackId}
-          fill={colorOf(index)}
+          fill={assistantChartSeriesColor(chart, index)}
           stroke="#ffffff"
           strokeWidth={stackId ? 1 : 0}
           radius={!stackId || index === lastIndex ? [4, 4, 0, 0] : 0}
           maxBarSize={40}
           isAnimationActive={false}
-        />
+        >
+          {/* A state per label (one series only): each bar has the color of its state. */}
+          {chart.statuses
+            ? rows.map((row, pointIndex) => (
+                <Cell key={`${String(row.label)}-${pointIndex}`} fill={assistantChartPointColor(chart, pointIndex)} />
+              ))
+            : null}
+        </Bar>
       ))}
     </BarChart>
   );
