@@ -13,6 +13,10 @@ export interface Subscription {
   includedHours: number;
   includedExtraordinaryHours: number;
   includedRemoteSupport: number;
+  /** Normal hour price of the subscription (`ora_normale`). */
+  hourPrice?: number;
+  priceListId?: number | null;
+  discount?: number;
 }
 
 export interface SubscriptionList {

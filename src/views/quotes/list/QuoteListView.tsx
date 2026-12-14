@@ -61,15 +61,21 @@ const QuoteTableRowContent: React.FC<{ quote: Quote }> = ({ quote }) => {
         <Chip size="small" label={revisions.length} />
       </TableCell>
       <TableCell align="right">
-        <Button
-          component={RouterLink}
-          to={RouteConfig.QuoteDetail.buildLink({ year: String(quote.year), quoteId: String(quote.id) })}
-          size="small"
-          variant="outlined"
-          onClick={(event) => event.stopPropagation()}
-        >
-          Dettaglio
-        </Button>
+        {latestRevision ? (
+          <Button
+            component={RouterLink}
+            to={RouteConfig.QuoteRevisionEdit.buildLink({
+              year: String(quote.year),
+              quoteId: String(quote.id),
+              revisionId: String(quote.revisionId ?? latestRevision.id),
+            })}
+            size="small"
+            variant="outlined"
+            onClick={(event) => event.stopPropagation()}
+          >
+            Revisione
+          </Button>
+        ) : null}
       </TableCell>
     </>
   );

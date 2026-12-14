@@ -136,3 +136,22 @@ export const useUserLogout = () => {
     },
   });
 };
+
+/** Sales roles of Delphi `TUserRoles`, used by the quote editors. */
+export const SalesRole = {
+  Senior: 'sales_senior',
+  Manager: 'sales_manager',
+} as const;
+
+/**
+ * True when the user has one of the roles, or is an admin (Delphi `TSessionProvider.IsInRole`).
+ * Only adapts the UI, like {@link useIsAriesAdmin}.
+ */
+export const useHasAnyRole = (roles: string[]) => {
+  const { data, isLoading } = useUserMe();
+  const userRoles: string[] = data?.users.at(0)?.roles ?? [];
+  return {
+    isLoading,
+    allowed: userRoles.includes('aries_admin') || roles.some((role) => userRoles.includes(role)),
+  };
+};
