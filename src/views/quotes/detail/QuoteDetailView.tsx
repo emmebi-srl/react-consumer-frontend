@@ -7,6 +7,7 @@ import SplitLayout from '~/components/Layout/SplitLayout';
 import SplitMain from '~/components/Layout/SplitMain';
 import { useQuoteById } from '~/proxies/aries-proxy/quotes';
 import { RouteConfig } from '~/routes/routeConfig';
+import { formatQuoteDate } from '../components/quoteFormat';
 
 const QuoteDetailView = () => {
   const params = useParams<{ year?: string; quoteId?: string }>();
@@ -66,7 +67,7 @@ const QuoteDetailView = () => {
                         }}
                       >
                         <Typography variant="subtitle1">
-                          Rev. {rev.id} ({rev.revisionDate ?? 'data n/d'})
+                          Rev. {rev.id} ({rev.revisionDate ? formatQuoteDate(rev.revisionDate) : 'data n/d'})
                         </Typography>
                         <Chip label={`Cliente: ${rev.customer?.companyName ?? 'N/D'}`} size="small" />
                         <Chip
