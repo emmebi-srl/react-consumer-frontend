@@ -55,6 +55,8 @@ export interface SystemResponse {
 
 export interface SystemSearchRequest {
   search?: string;
+  /** Only the systems of this customer. */
+  customerId?: number;
   includes?: string;
   pageIndex?: number;
   pageSize?: number;

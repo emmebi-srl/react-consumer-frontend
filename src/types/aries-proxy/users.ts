@@ -1,4 +1,4 @@
-export type UserRole = 'aries_mobile_admin' | 'aries_admin';
+export type UserRole = 'aries_mobile_admin' | 'aries_admin' | 'sales_senior' | 'sales_manager';
 
 export interface UsersResponse {
   users: User[];

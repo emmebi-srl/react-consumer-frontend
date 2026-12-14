@@ -15,6 +15,16 @@ import {
   QuoteRevisionList,
   QuoteLotList,
   QuoteItemList,
+  QuoteItemReplaceRequest,
+  QuoteEditorOptions,
+  QuoteMarginSetting,
+  QuoteMarginSettingSave,
+  QuoteProductInfoList,
+  QuoteDefaultLotList,
+  QuoteDefaultLotSave,
+  QuoteLotPdfList,
+  QuoteFileList,
+  CustomerDocumentList,
 } from '~/types/aries-proxy/quotes';
 import { SearchMetadata } from '~/types/aries-proxy/shared';
 
@@ -144,3 +154,113 @@ export const updateQuoteItem = (
 export const deleteQuoteItem = (year: number, id: number, revisionId: number, position: number, tabId: number) => {
   return ariesServicesClient.delete(`quote/${year}/${id}/revisions/${revisionId}/lots/${position}/items/${tabId}`);
 };
+
+/** Replaces every row of the lot, in the given order (rows are renumbered from 1). */
+export const replaceQuoteItems = (
+  year: number,
+  id: number,
+  revisionId: number,
+  position: number,
+  model: QuoteItemReplaceRequest,
+) => {
+  return ariesServicesClient.put<QuoteItemList>(
+    `quote/${year}/${id}/revisions/${revisionId}/lots/${position}/items`,
+    model,
+  );
+};
+
+export const getQuoteEditorOptions = () => {
+  return ariesServicesClient.get<QuoteEditorOptions>('quote/editor-options');
+};
+
+/** Exclusions proposed for a new lot, from the quote's "documento per" type. */
+export const getQuoteDefaultExclusionIds = (year: number, id: number) => {
+  return ariesServicesClient.get<number[]>(`quote/${year}/${id}/default-exclusions`);
+};
+
+export const getQuoteProductInfos = (productCodes: string[]) => {
+  return ariesServicesClient.get<QuoteProductInfoList>('quote/product-info', { params: { productCodes } });
+};
+
+/** Admin only: returns every category. */
+export const saveQuoteMarginSetting = (categoryId: number, model: QuoteMarginSettingSave) => {
+  return ariesServicesClient.put<QuoteMarginSetting[]>(`quote/margin-settings/${categoryId}`, model);
+};
+
+export const getQuoteDefaultLots = () => ariesServicesClient.get<QuoteDefaultLotList>('quote/default-lots');
+
+/** With rows and exclusions. */
+export const getQuoteDefaultLotById = (id: number) =>
+  ariesServicesClient.get<QuoteDefaultLotList>(`quote/default-lots/${id}`);
+
+export const saveQuoteDefaultLot = (model: QuoteDefaultLotSave) =>
+  ariesServicesClient.put<QuoteDefaultLotList>('quote/default-lots', model);
+
+export const deleteQuoteDefaultLot = (id: number) => ariesServicesClient.delete(`quote/default-lots/${id}`);
+
+export const getQuoteRevisionDefaultSystems = (year: number, id: number, revisionId: number) =>
+  ariesServicesClient.get<number[]>(`quote/${year}/${id}/revisions/${revisionId}/default-systems`);
+
+export const saveQuoteRevisionDefaultSystems = (year: number, id: number, revisionId: number, systemIds: number[]) =>
+  ariesServicesClient.put<number[]>(`quote/${year}/${id}/revisions/${revisionId}/default-systems`, { systemIds });
+
+const lotPdfsPath = (year: number, id: number, revisionId: number, position: number) =>
+  `quote/${year}/${id}/revisions/${revisionId}/lots/${position}/pdfs`;
+
+export const getQuoteLotPdfs = (year: number, id: number, revisionId: number, position: number) =>
+  ariesServicesClient.get<QuoteLotPdfList>(lotPdfsPath(year, id, revisionId, position));
+
+const uploadBody = (file: File) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return formData;
+};
+const uploadConfig = { headers: { 'Content-Type': 'multipart/form-data' } };
+
+export const uploadQuoteLotPdf = (
+  year: number,
+  id: number,
+  revisionId: number,
+  position: number,
+  pdfPosition: number,
+  file: File,
+) =>
+  ariesServicesClient.post<QuoteLotPdfList>(
+    `${lotPdfsPath(year, id, revisionId, position)}/${pdfPosition}`,
+    uploadBody(file),
+    uploadConfig,
+  );
+
+export const getQuoteLotPdfFile = (
+  year: number,
+  id: number,
+  revisionId: number,
+  position: number,
+  pdfPosition: number,
+) =>
+  ariesServicesClient.get<Blob>(`${lotPdfsPath(year, id, revisionId, position)}/${pdfPosition}/file`, {
+    responseType: 'blob',
+  });
+
+export const deleteQuoteLotPdf = (
+  year: number,
+  id: number,
+  revisionId: number,
+  position: number,
+  pdfPosition: number,
+) => ariesServicesClient.delete<QuoteLotPdfList>(`${lotPdfsPath(year, id, revisionId, position)}/${pdfPosition}`);
+
+export const getQuoteFiles = (year: number, id: number) =>
+  ariesServicesClient.get<QuoteFileList>(`quote/${year}/${id}/files`);
+
+export const uploadQuoteFile = (year: number, id: number, file: File) =>
+  ariesServicesClient.post<QuoteFileList>(`quote/${year}/${id}/files`, uploadBody(file), uploadConfig);
+
+export const getQuoteFileContent = (year: number, id: number, path: string) =>
+  ariesServicesClient.get<Blob>(`quote/${year}/${id}/files/content`, { params: { path }, responseType: 'blob' });
+
+export const deleteQuoteFile = (year: number, id: number, path: string) =>
+  ariesServicesClient.delete<QuoteFileList>(`quote/${year}/${id}/files`, { params: { path } });
+
+export const getCustomerDocuments = (customerId: number) =>
+  ariesServicesClient.get<CustomerDocumentList>(`quote/customer-documents/${customerId}`);

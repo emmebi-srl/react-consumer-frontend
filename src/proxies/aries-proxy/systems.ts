@@ -138,3 +138,13 @@ export const useSystemsByIds = (systemIds: number[]) => {
     enabled: systemIds.length > 0,
   });
 };
+
+/** Systems of a customer (e.g. to link a quote lot to one of them). */
+export const useCustomerSystems = (customerId?: number | null) => {
+  return useQuery({
+    queryKey: ['systems', 'customer', customerId ?? 0] as const,
+    queryFn: async () =>
+      (await getSystems({ customerId: customerId as number, pageIndex: 1, pageSize: 100 })).data.systems,
+    enabled: !!customerId,
+  });
+};
