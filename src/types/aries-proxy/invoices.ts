@@ -368,21 +368,30 @@ export interface SdICoopStatus {
   clientCertificate?: SdICoopCertificate | null;
   /** Environment variable ENABLE_SDI_TEST_ENVIRONMENT: the send offers the collaudo only when true. */
   testEnvironmentEnabled?: boolean;
-  /** Daily bulk download of the received invoices (Servizi massivi SDICoop); null when the service is down. */
+  /** Bulk download of the received invoices (Servizi massivi SDICoop, on request); null when the service is down. */
   bulkDownload?: SdICoopBulkDownload | null;
+  /** Daily download of the received invoices from Fatture e Corrispettivi; null when the service is down. */
+  portalDownload?: SdICoopPortalDownload | null;
 }
 
+export type SdICoopBulkDownloadQuery = 'received' | 'made-available';
+
 /**
- * Bulk download of the received invoices (Servizi massivi SDICoop), done every day by SdICoopService. A run is
- * asynchronous: the requests wait hours for the Agenzia delle Entrate.
+ * Bulk download of the received invoices (Servizi massivi SDICoop), on request: the request is signed by hand by the
+ * legal representative, then the Agenzia delle Entrate prepares the archives in some hours.
  */
 export interface SdICoopBulkDownload {
   /** SdICoop:BulkDownload:Enabled of the service. */
   enabled: boolean;
-  /** A run is in progress (requests waiting for the AdE or archives being downloaded). */
+  /** A signed request is in progress (waiting for the AdE or archives being downloaded). */
   running: boolean;
-  /** Configuration error (signature, delegation, channel not enabled): no automatic run until fixed. */
-  blocked?: boolean;
+  /** A request was prepared and waits for the signed file. */
+  awaitingSignature?: boolean;
+  pendingQuery?: SdICoopBulkDownloadQuery | null;
+  pendingFrom?: number | null;
+  pendingTo?: number | null;
+  /** Days proposed for the received invoices: since the last completed run, 90 the first time. */
+  proposedDays?: number;
   /** Where the run in progress is, in Italian. */
   phase?: string | null;
   currentRunStartedAt?: number | null;
@@ -399,6 +408,70 @@ export interface SdICoopBulkDownload {
   lastSkipped: number;
   lastFailed: number;
   lastError?: string | null;
+}
+
+/** POST invoice/sdicoop-bulk-download/file-to-sign: the request to sign; the signed file is fileName + ".p7m". */
+export interface SdICoopBulkDownloadFile {
+  fileName: string;
+  contentBase64: string;
+  query: SdICoopBulkDownloadQuery;
+  from: number;
+  to: number;
+}
+
+/** Utenza di lavoro on Fatture e Corrispettivi: the company itself, a person in charge of it, an intermediary. */
+export type SdICoopPortalProfile = 'Self' | 'Company' | 'Delegation';
+
+/** The saved Fisconline/Entratel credentials: password and PIN are never returned. */
+export interface SdICoopPortalCredentials {
+  configured: boolean;
+  /** Saved but not readable by the server (moved, other account): to enter again. */
+  error?: string | null;
+  userName?: string | null;
+  profile?: SdICoopPortalProfile | null;
+  companyTaxCode?: string | null;
+  intermediaryTaxCode?: string | null;
+  vatNumber?: string | null;
+  savedAt?: number | null;
+  savedBy?: string | null;
+  passwordChangedAt?: number | null;
+  passwordExpiresAt?: number | null;
+  /** Negative when expired. */
+  daysToPasswordExpiry?: number | null;
+  /** Within the warning days of the service, or expired. */
+  passwordExpiring?: boolean;
+}
+
+/** Daily download of the received invoices from Fatture e Corrispettivi (SdICoopService). */
+export interface SdICoopPortalDownload {
+  /** SdICoop:PortalDownload:Enabled of the service: the credentials can be entered. */
+  enabled: boolean;
+  running: boolean;
+  /** The AdE refused the credentials: no download until new ones are saved. */
+  blocked: boolean;
+  lastAttemptAt?: number | null;
+  lastSuccessAt?: number | null;
+  lastFrom?: number | null;
+  lastTo?: number | null;
+  lastListed: number;
+  lastImported: number;
+  lastSkipped: number;
+  lastFailed: number;
+  lastError?: string | null;
+  credentials?: SdICoopPortalCredentials | null;
+}
+
+/** PUT invoice/sdicoop-portal-credentials: empty password and PIN keep the saved ones. */
+export interface SdICoopPortalCredentialsSave {
+  userName: string;
+  password?: string;
+  pin?: string;
+  profile: SdICoopPortalProfile;
+  companyTaxCode?: string | null;
+  intermediaryTaxCode?: string | null;
+  vatNumber?: string | null;
+  /** Unix seconds of the last password change on the AdE site; empty = today when the password changes. */
+  passwordChangedOn?: number | null;
 }
 
 export interface SdICoopBulkDownloadStart {
@@ -454,6 +527,8 @@ export interface InvoiceSdIStatus {
   hasReceipt: boolean;
   /** False once the SdI has the file: a new production send is allowed only after a rejection or a send error. */
   canBeSent: boolean;
+  /** The e-invoice must be digitally signed: public administration (FPA12) or a customer type that needs it. */
+  signatureRequired?: boolean;
   diagnosis?: InvoiceSdIDiagnosis | null;
   diagnosisDate?: number | null;
 }

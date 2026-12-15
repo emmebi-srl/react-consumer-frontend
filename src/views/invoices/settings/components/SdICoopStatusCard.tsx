@@ -4,6 +4,7 @@ import { SdICoopCertificate } from '~/types/aries-proxy/invoices';
 import { getApiErrorMessage } from '~/utils/api-error-utils';
 import { getStringDateByUnixtimestamp } from '~/utils/datetime-utils';
 import SdICoopBulkDownloadPanel from './SdICoopBulkDownloadPanel';
+import SdICoopPortalDownloadPanel from './SdICoopPortalDownloadPanel';
 
 /** Days before the expiry when the renewal must start (new CSR, AdE portal, deploy). */
 const WARNING_DAYS = 60;
@@ -39,11 +40,13 @@ const getExpiryText = (days: number) => {
  * Hidden for installations without a SDICoop channel.
  */
 interface Props {
-  /** Invoices edit permission: starts the bulk download by hand. */
+  /** Invoices edit permission: starts the downloads by hand. */
   canStartDownload?: boolean;
+  /** Settings edit permission: the Fisconline/Entratel credentials. */
+  canEditCredentials?: boolean;
 }
 
-const SdICoopStatusCard = ({ canStartDownload = false }: Props) => {
+const SdICoopStatusCard = ({ canStartDownload = false, canEditCredentials = false }: Props) => {
   const statusQuery = useSdICoopStatus({ pollWhileDownloading: true });
   const status = statusQuery.data;
 
@@ -99,6 +102,13 @@ const SdICoopStatusCard = ({ canStartDownload = false }: Props) => {
                 {RENEWAL_HINT}
               </Alert>
             )}
+            {status.portalDownload ? (
+              <SdICoopPortalDownloadPanel
+                download={status.portalDownload}
+                canStart={canStartDownload}
+                canEditCredentials={canEditCredentials}
+              />
+            ) : null}
             {status.bulkDownload ? (
               <SdICoopBulkDownloadPanel download={status.bulkDownload} canStart={canStartDownload} />
             ) : null}

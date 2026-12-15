@@ -98,3 +98,14 @@ export interface BankAccountBalanceList {
 export interface BankList {
   list: Bank[];
 }
+
+/**
+ * GET/PUT company/document-signature: which customer types need digitally signed documents. The signature is always
+ * manual: the user downloads the file, signs it with their own software and uploads the .p7m (ManualSignatureModal).
+ */
+export interface DocumentSignatureSettings {
+  /** Customer types whose documents must be signed (tipo_cliente.firma_documenti_richiesta). */
+  requiredCustomerTypeIds: number[];
+  /** Public administration customer type: always signed (FPA12), whatever the list says. */
+  publicAdministrationCustomerTypeId?: number;
+}

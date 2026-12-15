@@ -7,6 +7,7 @@ import {
   BankList,
   CompanyLogo,
   CompanySettings,
+  DocumentSignatureSettings,
 } from '~/types/aries-proxy/company';
 
 export const getCompanySettings = () => {
@@ -55,4 +56,13 @@ export const createBankAccountBalance = (id: number, model: BankAccountBalance) 
 
 export const deleteBankAccountBalance = (id: number, balanceId: number) => {
   return ariesServicesClient.delete<void>(`bank-accounts/${id}/balances/${balanceId}`);
+};
+
+/** Digital signature of the documents: mode and customer types that need it. */
+export const getDocumentSignatureSettings = () => {
+  return ariesServicesClient.get<DocumentSignatureSettings>('company/document-signature');
+};
+
+export const saveDocumentSignatureSettings = (model: DocumentSignatureSettings) => {
+  return ariesServicesClient.put<DocumentSignatureSettings>('company/document-signature', model);
 };
