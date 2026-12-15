@@ -75,6 +75,7 @@ const emailRule = (message: string) => ({
 const InvoiceSettingsView = () => {
   const snackbar = useSnackbar();
   const { permission } = useModulePermission(AriesModule.Invoices);
+  const { permission: settingsPermission } = useModulePermission(AriesModule.Settings);
   const canEdit = !!permission?.canEdit;
   const settingsQuery = useInvoiceSettings();
   const saveMutation = useSaveInvoiceSettings();
@@ -369,7 +370,10 @@ const InvoiceSettingsView = () => {
               </CardContent>
             </Card>
 
-            <SdICoopStatusCard canStartDownload={!!permission?.canEdit} />
+            <SdICoopStatusCard
+              canStartDownload={!!permission?.canEdit}
+              canEditCredentials={!!settingsPermission?.canEdit}
+            />
 
             <Card variant="outlined">
               <CardHeader title="Estratto conto" titleTypographyProps={{ variant: 'subtitle1' }} />

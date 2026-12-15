@@ -2,7 +2,13 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import queryClient from '~/clients/query-client';
 import useExceptionLogger from '~/hooks/useExceptionLogger';
-import { BankAccount, BankAccountBalance, CompanyLogo, CompanySettings } from '~/types/aries-proxy/company';
+import {
+  BankAccount,
+  BankAccountBalance,
+  CompanyLogo,
+  CompanySettings,
+  DocumentSignatureSettings,
+} from '~/types/aries-proxy/company';
 import { DashboardQueryKeys } from './dashboard';
 import {
   createBankAccount,
@@ -14,6 +20,8 @@ import {
   getBanks,
   getCompanyLogo,
   getCompanySettings,
+  getDocumentSignatureSettings,
+  saveDocumentSignatureSettings,
   updateBankAccount,
   updateCompanyLogo,
   updateCompanySettings,
@@ -22,6 +30,7 @@ import {
 export const CompanyQueryKeys = {
   detail: ['company'] as const,
   logo: ['company', 'logo'] as const,
+  documentSignature: ['company', 'document-signature'] as const,
 };
 
 export const BankAccountQueryKeys = {
@@ -163,5 +172,23 @@ export const useDeleteBankAccountBalance = () => {
       queryClient.invalidateQueries({ queryKey: DashboardQueryKeys.all });
     },
     onError: (err, data) => exceptionLogger.captureException(err, { extra: { data } }),
+  });
+};
+
+export const useDocumentSignatureSettings = () => {
+  return useQuery({
+    queryKey: CompanyQueryKeys.documentSignature,
+    queryFn: async () => (await getDocumentSignatureSettings()).data,
+  });
+};
+
+export const useSaveDocumentSignatureSettings = () => {
+  return useMutation({
+    mutationFn: async (model: DocumentSignatureSettings) => (await saveDocumentSignatureSettings(model)).data,
+    onSuccess: (data) => {
+      queryClient.setQueryData(CompanyQueryKeys.documentSignature, data);
+      // The SdI state of the invoices says whether a signature is needed.
+      void queryClient.invalidateQueries({ queryKey: ['Invoices'] });
+    },
   });
 };

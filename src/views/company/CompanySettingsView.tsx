@@ -31,6 +31,7 @@ import {
   useCompanySettings,
 } from '~/proxies/aries-proxy/company';
 import { Bank, BankAccount, CompanySettings } from '~/types/aries-proxy/company';
+import DocumentSignatureSection from './components/DocumentSignatureSection';
 
 type StringField =
   | 'businessName'
@@ -1094,6 +1095,8 @@ const CompanySettingsView = () => {
             onChange={(event) => handleBooleanChange('enableReportValidation', event.target.checked)}
           />
         </Section>
+
+        <DocumentSignatureSection />
       </Stack>
     </PageContainer>
   );
