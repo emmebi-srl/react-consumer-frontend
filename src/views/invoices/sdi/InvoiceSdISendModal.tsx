@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Send } from '@mui/icons-material';
+import { Draw, Send } from '@mui/icons-material';
 import {
   Alert,
   AlertTitle,
@@ -19,12 +19,19 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { ModalProps } from '~/modals/Modal';
-import { useInvoiceSdIStatus, useSendInvoiceToSdI } from '~/proxies/aries-proxy/invoices';
+import ManualSignatureModal from '~/components/Modals/ManualSignatureModal';
+import { ModalProps, useModal } from '~/modals/Modal';
+import {
+  useInvoiceSdIFileToSign,
+  useInvoiceSdIStatus,
+  useSendInvoiceToSdI,
+  useSendSignedInvoiceToSdI,
+} from '~/proxies/aries-proxy/invoices';
 import { InvoiceSdISendResult } from '~/types/aries-proxy/invoices';
 import { getApiErrorMessage } from '~/utils/api-error-utils';
 import InvoiceSdIStatusAlert from './InvoiceSdIStatusAlert';
 import { getSdIProductionSendBlock } from './sdiStatus';
+import { downloadXml } from './xmlDownload';
 
 type SdIEnvironment = 'test' | 'production';
 
@@ -44,6 +51,9 @@ interface Props extends ModalProps {
 const InvoiceSdISendModal = ({ year, id, title, sentType, hasDdts, testEnvironmentEnabled, closeModal }: Props) => {
   const statusQuery = useInvoiceSdIStatus(year, id);
   const sendMutation = useSendInvoiceToSdI();
+  const fileToSignMutation = useInvoiceSdIFileToSign();
+  const sendSignedMutation = useSendSignedInvoiceToSdI();
+  const modal = useModal();
   const [environment, setEnvironment] = useState<SdIEnvironment>(testEnvironmentEnabled ? 'test' : 'production');
   const [attachDdts, setAttachDdts] = useState(false);
   const [result, setResult] = useState<InvoiceSdISendResult>();
@@ -52,9 +62,47 @@ const InvoiceSdISendModal = ({ year, id, title, sentType, hasDdts, testEnvironme
   const test = environment === 'test';
   const block = test ? null : getSdIProductionSendBlock(statusQuery.data, sentType);
   const sending = sendMutation.isPending;
+  // The only way to send an invoice that needs the signature: download, sign by hand, upload.
+  const manualSignature = !!statusQuery.data?.signatureRequired;
   const close = () => closeModal(result?.accepted && !test ? { action: 'SENT' } : { action: 'CLOSE' });
 
+  const environmentNotice = (
+    <Alert severity={test ? 'info' : 'warning'}>
+      {test
+        ? 'Invio al SdI di COLLAUDO: è una prova, la fattura non risulta inviata al cliente.'
+        : 'Invio al SdI in PRODUZIONE: la fattura viene trasmessa al cliente.'}
+    </Alert>
+  );
+
+  /** Download, sign with the user's own software, upload: the server checks the file and sends it. */
+  const signAndSend = async () => {
+    setError(undefined);
+    let warnings: string[] = [];
+    await modal.showModal({
+      component: ManualSignatureModal,
+      props: {
+        title: `Firma e invia al SdI · ${title}`,
+        notice: environmentNotice,
+        uploadLabel: test ? 'Carica e invia in collaudo' : 'Carica e invia al SdI',
+        download: async () => {
+          const file = await fileToSignMutation.mutateAsync({ year, id, attachDdts, test });
+          warnings = file.warnings;
+          downloadXml(file.fileName, file.xml);
+          return file.fileName;
+        },
+        upload: async (file: File) => {
+          const sent = await sendSignedMutation.mutateAsync({ year, id, file, test });
+          setResult({ ...sent, warnings: sent.warnings?.length ? sent.warnings : warnings });
+        },
+      },
+    });
+  };
+
   const send = async () => {
+    if (manualSignature) {
+      await signAndSend();
+      return;
+    }
     setError(undefined);
     try {
       setResult(await sendMutation.mutateAsync({ year, id, attachDdts, test }));
@@ -153,13 +201,13 @@ const InvoiceSdISendModal = ({ year, id, title, sentType, hasDdts, testEnvironme
                 />
               ) : null}
               {block ? <Alert severity="error">{block.reason}</Alert> : null}
-              {!block ? (
-                <Alert severity={test ? 'info' : 'warning'}>
-                  {test
-                    ? 'Invio al SdI di COLLAUDO: è una prova, la fattura non risulta inviata al cliente.'
-                    : 'Invio al SdI in PRODUZIONE: la fattura viene trasmessa al cliente.'}
+              {!block && manualSignature ? (
+                <Alert severity="info" icon={<Draw />}>
+                  La fattura va firmata digitalmente (pubblica amministrazione o tipo cliente con firma richiesta): con
+                  &quot;Firma e invia&quot; la scarichi, la firmi con il tuo programma di firma e carichi il file .p7m.
                 </Alert>
               ) : null}
+              {!block ? environmentNotice : null}
               {error ? <Alert severity="error">{error}</Alert> : null}
             </>
           )}
@@ -173,11 +221,17 @@ const InvoiceSdISendModal = ({ year, id, title, sentType, hasDdts, testEnvironme
           <Button
             variant="contained"
             color={test ? 'primary' : 'warning'}
-            startIcon={sending ? <CircularProgress size={16} color="inherit" /> : <Send />}
+            startIcon={sending ? <CircularProgress size={16} color="inherit" /> : manualSignature ? <Draw /> : <Send />}
             disabled={sending || !!block || statusQuery.isLoading || statusQuery.isError}
             onClick={() => void send()}
           >
-            {test ? 'Invia in collaudo' : 'Invia al SdI'}
+            {manualSignature
+              ? test
+                ? 'Firma e invia in collaudo'
+                : 'Firma e invia al SdI'
+              : test
+                ? 'Invia in collaudo'
+                : 'Invia al SdI'}
           </Button>
         ) : null}
       </DialogActions>

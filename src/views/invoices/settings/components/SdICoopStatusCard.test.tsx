@@ -13,7 +13,12 @@ const useSdICoopStatusMock = vi.fn<() => StatusQuery>();
 
 vi.mock('~/proxies/aries-proxy/invoices', () => ({
   useSdICoopStatus: () => useSdICoopStatusMock(),
-  useStartSdICoopBulkDownload: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useSdICoopBulkDownloadFileToSign: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useSendSignedSdICoopBulkDownload: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCancelSdICoopBulkDownload: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useStartSdICoopPortalDownload: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useSaveSdICoopPortalCredentials: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useDeleteSdICoopPortalCredentials: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 const certificate = (daysToExpiry: number) => ({
@@ -69,7 +74,90 @@ describe('SdICoopStatusCard', () => {
     expect(screen.getByText('Il servizio SDICoop non risponde.')).toBeTruthy();
   });
 
-  it('shows the bulk download with "Scarica ora"', () => {
+  it('shows the download from Fatture e Corrispettivi with "Scarica ora" and the credentials', () => {
+    mockStatus({
+      enabled: true,
+      serviceAvailable: true,
+      clientCertificate: certificate(1094),
+      portalDownload: {
+        enabled: true,
+        running: false,
+        blocked: false,
+        lastAttemptAt: 1796454000,
+        lastSuccessAt: 1796454060,
+        lastListed: 12,
+        lastImported: 2,
+        lastSkipped: 10,
+        lastFailed: 0,
+        credentials: {
+          configured: true,
+          userName: 'ARIESTEST',
+          profile: 'Company',
+          companyTaxCode: '00000000000',
+          passwordExpiresAt: 1800000000,
+          daysToPasswordExpiry: 40,
+          passwordExpiring: false,
+        },
+      },
+    });
+    render(<SdICoopStatusCard canStartDownload canEditCredentials />);
+    expect(screen.getByText(/Scarico giornaliero da Fatture e Corrispettivi/)).toBeTruthy();
+    expect(screen.getByText('ARIESTEST')).toBeTruthy();
+    expect(screen.getByText(/12 fatture nel portale, 2 nuove, 10 già presenti/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Scarica ora/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Modifica credenziali/ })).toBeTruthy();
+  });
+
+  it('reports refused credentials and the expiring password, without buttons for who cannot use them', () => {
+    mockStatus({
+      enabled: true,
+      serviceAvailable: true,
+      clientCertificate: certificate(1094),
+      portalDownload: {
+        enabled: true,
+        running: false,
+        blocked: true,
+        lastAttemptAt: 1796454000,
+        lastSuccessAt: null,
+        lastListed: 0,
+        lastImported: 0,
+        lastSkipped: 0,
+        lastFailed: 0,
+        lastError: "[login] Login rifiutato dall'Agenzia delle Entrate (HTTP 401). Scarico sospeso.",
+        credentials: { configured: true, userName: 'ARIESTEST', daysToPasswordExpiry: 3, passwordExpiring: true },
+      },
+    });
+    render(<SdICoopStatusCard />);
+    expect(screen.getByText(/non riuscito: .*Login rifiutato/)).toBeTruthy();
+    expect(screen.getByText('Sospeso')).toBeTruthy();
+    expect(screen.getByText(/scade tra 3 giorni/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Scarica ora/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /credenziali/ })).toBeNull();
+  });
+
+  it('asks for the credentials when they are missing', () => {
+    mockStatus({
+      enabled: true,
+      serviceAvailable: true,
+      clientCertificate: certificate(1094),
+      portalDownload: {
+        enabled: true,
+        running: false,
+        blocked: false,
+        lastListed: 0,
+        lastImported: 0,
+        lastSkipped: 0,
+        lastFailed: 0,
+        credentials: { configured: false },
+      },
+    });
+    render(<SdICoopStatusCard canStartDownload canEditCredentials />);
+    expect(screen.getByText(/Credenziali Fisconline\/Entratel non inserite/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Inserisci credenziali/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Scarica ora/ })).toBeNull();
+  });
+
+  it('offers the bulk download on request with the manual signature', () => {
     mockStatus({
       enabled: true,
       serviceAvailable: true,
@@ -77,6 +165,7 @@ describe('SdICoopStatusCard', () => {
       bulkDownload: {
         enabled: true,
         running: false,
+        proposedDays: 12,
         lastAttemptAt: 1796454000,
         lastSuccessAt: 1796454060,
         lastFrom: 1795849200,
@@ -88,39 +177,13 @@ describe('SdICoopStatusCard', () => {
       },
     });
     render(<SdICoopStatusCard canStartDownload />);
-    expect(screen.getByText(/Scarico massivo fatture ricevute/)).toBeTruthy();
+    expect(screen.getByText(/Scarico massivo su richiesta/)).toBeTruthy();
     expect(screen.getByText(/12 fatture negli archivi/)).toBeTruthy();
-    expect(screen.getByText('2 nuove')).toBeTruthy();
-    expect(screen.getByText(/10 già presenti/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Scarica ora/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Richiedi scarico/ })).toBeTruthy();
+    expect(screen.getByPlaceholderText('12')).toBeTruthy();
   });
 
-  it('reports a failed download and hides "Scarica ora" without permission', () => {
-    mockStatus({
-      enabled: true,
-      serviceAvailable: true,
-      clientCertificate: certificate(1094),
-      bulkDownload: {
-        enabled: true,
-        running: false,
-        lastAttemptAt: 1796454000,
-        lastSuccessAt: null,
-        lastListed: 0,
-        lastImported: 0,
-        lastSkipped: 0,
-        lastFailed: 0,
-        lastError:
-          "[esito] richiesta 1005 scartata dall'Agenzia: 00601 provider non abilitato. Lo scarico automatico è sospeso.",
-        blocked: true,
-      },
-    });
-    render(<SdICoopStatusCard />);
-    expect(screen.getByText(/non riuscito: .*00601/)).toBeTruthy();
-    expect(screen.getByText('Sospeso')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Scarica ora/ })).toBeNull();
-  });
-
-  it('shows where a run in progress is and disables "Scarica ora"', () => {
+  it('shows where a bulk run is and hides the request while it runs', () => {
     mockStatus({
       enabled: true,
       serviceAvailable: true,
@@ -141,11 +204,33 @@ describe('SdICoopStatusCard', () => {
     render(<SdICoopStatusCard canStartDownload />);
     expect(screen.getByText(/in elaborazione presso l'Agenzia/)).toBeTruthy();
     expect(screen.getByText('In corso')).toBeTruthy();
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: /Scarica ora/ }).disabled).toBe(true);
-    expect(screen.queryByText(/non riuscito/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Richiedi scarico/ })).toBeNull();
+    expect(screen.queryByText(/non riuscita/)).toBeNull();
   });
 
-  it('explains when the download is not configured', () => {
+  it('reports a rejected bulk request', () => {
+    mockStatus({
+      enabled: true,
+      serviceAvailable: true,
+      clientCertificate: certificate(1094),
+      bulkDownload: {
+        enabled: true,
+        running: false,
+        lastAttemptAt: 1796454000,
+        lastSuccessAt: null,
+        lastListed: 0,
+        lastImported: 0,
+        lastSkipped: 0,
+        lastFailed: 0,
+        lastError: "[esito] richiesta 1005 scartata dall'Agenzia: 00601 provider non abilitato.",
+      },
+    });
+    render(<SdICoopStatusCard />);
+    expect(screen.getByText(/non riuscita: .*00601/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Richiedi scarico/ })).toBeNull();
+  });
+
+  it('explains when the bulk download is not configured', () => {
     mockStatus({
       enabled: true,
       serviceAvailable: true,
@@ -154,6 +239,6 @@ describe('SdICoopStatusCard', () => {
     });
     render(<SdICoopStatusCard canStartDownload />);
     expect(screen.getByText(/Non configurato/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Scarica ora/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Richiedi scarico/ })).toBeNull();
   });
 });

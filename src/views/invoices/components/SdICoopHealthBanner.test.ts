@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SdICoopBulkDownload, SdICoopStatus } from '~/types/aries-proxy/invoices';
+import { SdICoopPortalCredentials, SdICoopPortalDownload, SdICoopStatus } from '~/types/aries-proxy/invoices';
 import { getSdICoopHealth } from './SdICoopHealthBanner';
 
 vi.mock('~/proxies/aries-proxy/invoices', () => ({ useSdICoopStatus: vi.fn() }));
@@ -17,9 +17,20 @@ const certificate = (daysToExpiry: number) => ({
   daysToExpiry,
 });
 
-const download = (data: Partial<SdICoopBulkDownload>): SdICoopBulkDownload => ({
+const credentials = (data: Partial<SdICoopPortalCredentials> = {}): SdICoopPortalCredentials => ({
+  configured: true,
+  userName: 'ARIESTEST',
+  profile: 'Company',
+  daysToPasswordExpiry: 60,
+  passwordExpiring: false,
+  ...data,
+});
+
+const download = (data: Partial<SdICoopPortalDownload>): SdICoopPortalDownload => ({
   enabled: true,
   running: false,
+  blocked: false,
+  credentials: credentials(),
   lastListed: 0,
   lastImported: 0,
   lastSkipped: 0,
@@ -42,9 +53,13 @@ describe('getSdICoopHealth', () => {
 
   it('is green when the channel works', () => {
     expect(getSdICoopHealth(status(), 'issued', now)?.severity).toBe('success');
-    const health = getSdICoopHealth(status({ bulkDownload: download({ lastSuccessAt: now - DAY }) }), 'received', now);
+    const health = getSdICoopHealth(
+      status({ portalDownload: download({ lastSuccessAt: now - DAY }) }),
+      'received',
+      now,
+    );
     expect(health?.severity).toBe('success');
-    expect(health?.text).toMatch(/ultimo scarico massivo/);
+    expect(health?.text).toMatch(/ultimo scarico da Fatture e Corrispettivi/);
   });
 
   it('is red when the service is down', () => {
@@ -58,26 +73,68 @@ describe('getSdICoopHealth', () => {
     expect(getSdICoopHealth(status({ clientCertificate: certificate(-1) }), 'issued', now)?.severity).toBe('error');
   });
 
-  it('is yellow on the supplier invoices when the bulk download stopped for more than 3 days', () => {
-    const stale = status({ bulkDownload: download({ lastSuccessAt: now - 5 * DAY, lastError: 'Firma rifiutata.' }) });
+  it('is yellow on the supplier invoices when the download stopped for more than 3 days', () => {
+    const stale = status({
+      portalDownload: download({ lastSuccessAt: now - 5 * DAY, lastError: 'Portale non raggiungibile.' }),
+    });
     const health = getSdICoopHealth(stale, 'received', now);
     expect(health?.severity).toBe('warning');
-    expect(health?.text).toMatch(/non riesce da 5 giorni.*Firma rifiutata\./);
+    expect(health?.text).toMatch(/non riesce da 5 giorni.*Portale non raggiungibile\./);
     // Not a problem of the issued invoices.
     expect(getSdICoopHealth(stale, 'issued', now)?.severity).toBe('success');
-    // 3 days are still fine (a run can be retried).
+    // 3 days are still fine (retried every hour).
     expect(
-      getSdICoopHealth(status({ bulkDownload: download({ lastSuccessAt: now - 3 * DAY }) }), 'received', now)?.severity,
+      getSdICoopHealth(status({ portalDownload: download({ lastSuccessAt: now - 3 * DAY }) }), 'received', now)
+        ?.severity,
     ).toBe('success');
   });
 
-  it('is red when the bulk download is suspended, even before the 3 days', () => {
-    const blocked = status({ bulkDownload: download({ lastSuccessAt: now - DAY, blocked: true }) });
-    expect(getSdICoopHealth(blocked, 'received', now)?.severity).toBe('error');
+  it('is red when the credentials were refused, even before the 3 days', () => {
+    const blocked = status({
+      portalDownload: download({ lastSuccessAt: now - DAY, blocked: true, lastError: 'Login rifiutato.' }),
+    });
+    const health = getSdICoopHealth(blocked, 'received', now);
+    expect(health?.severity).toBe('error');
+    expect(health?.text).toMatch(/sospeso.*Login rifiutato/);
   });
 
-  it('warns when the first bulk download failed', () => {
-    const failed = status({ bulkDownload: download({ lastAttemptAt: now - DAY, lastError: 'Errore.' }) });
+  it('warns before the password expires and is red once expired', () => {
+    const expiring = status({
+      portalDownload: download({
+        lastSuccessAt: now - DAY,
+        credentials: credentials({ daysToPasswordExpiry: 5, passwordExpiring: true }),
+      }),
+    });
+    const health = getSdICoopHealth(expiring, 'received', now);
+    expect(health?.severity).toBe('warning');
+    expect(health?.text).toMatch(/scade tra 5 giorni/);
+    expect(health?.credentials).toBe('renew');
+    const expired = status({
+      portalDownload: download({
+        lastSuccessAt: now - DAY,
+        credentials: credentials({ daysToPasswordExpiry: -1, passwordExpiring: true }),
+      }),
+    });
+    expect(getSdICoopHealth(expired, 'received', now)?.severity).toBe('error');
+  });
+
+  it('warns when the credentials are missing and is red when they are not readable', () => {
+    const missing = status({ portalDownload: download({ credentials: { configured: false } }) });
+    expect(getSdICoopHealth(missing, 'received', now)?.text).toMatch(/inserire le credenziali/);
+    expect(getSdICoopHealth(missing, 'received', now)?.credentials).toBe('edit');
+    const unreadable = status({
+      portalDownload: download({ credentials: { configured: false, error: 'Credenziali salvate non leggibili.' } }),
+    });
+    expect(getSdICoopHealth(unreadable, 'received', now)?.severity).toBe('error');
+  });
+
+  it('warns when the first download failed', () => {
+    const failed = status({ portalDownload: download({ lastAttemptAt: now - DAY, lastError: 'Errore.' }) });
     expect(getSdICoopHealth(failed, 'received', now)?.severity).toBe('warning');
+  });
+
+  it('ignores the download when it is disabled on the service', () => {
+    const disabled = status({ portalDownload: download({ enabled: false, credentials: { configured: false } }) });
+    expect(getSdICoopHealth(disabled, 'received', now)?.severity).toBe('success');
   });
 });

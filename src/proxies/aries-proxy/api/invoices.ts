@@ -17,7 +17,10 @@ import {
   InvoiceSdIStatus,
   InvoiceSettings,
   InvoiceTotals,
+  SdICoopBulkDownloadFile,
+  SdICoopBulkDownloadQuery,
   SdICoopBulkDownloadStart,
+  SdICoopPortalCredentialsSave,
   SdICoopStatus,
 } from '~/types/aries-proxy/invoices';
 import { SearchMetadata } from '~/types/aries-proxy/shared';
@@ -117,11 +120,37 @@ export const getSdICoopStatus = () => {
   return ariesServicesClient.get<SdICoopStatus>('invoice/sdicoop-status');
 };
 
-/** Starts now a bulk download (it goes on in the SDICoop service, for hours). */
-export const startSdICoopBulkDownload = (days?: number) => {
-  return ariesServicesClient.post<SdICoopBulkDownloadStart>('invoice/sdicoop-bulk-download', null, {
-    params: days ? { days } : undefined,
+/** Servizi massivi, step 1: the request to sign by hand (it waits 24 hours for the signed file). */
+export const getSdICoopBulkDownloadFileToSign = (query: SdICoopBulkDownloadQuery, days?: number) => {
+  return ariesServicesClient.post<SdICoopBulkDownloadFile>('invoice/sdicoop-bulk-download/file-to-sign', null, {
+    params: days ? { query, days } : { query },
   });
+};
+
+/** Servizi massivi, step 2: the signed .p7m, sent to the Agenzia delle Entrate (the download goes on for hours). */
+export const sendSignedSdICoopBulkDownload = (file: File) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return ariesServicesClient.post<SdICoopBulkDownloadStart>('invoice/sdicoop-bulk-download/signed', formData);
+};
+
+/** Drops the request prepared and not signed. */
+export const cancelSdICoopBulkDownload = () => {
+  return ariesServicesClient.delete<void>('invoice/sdicoop-bulk-download/file-to-sign');
+};
+
+/** Fisconline/Entratel credentials of the daily download from Fatture e Corrispettivi (a download starts to check them). */
+export const saveSdICoopPortalCredentials = (data: SdICoopPortalCredentialsSave) => {
+  return ariesServicesClient.put<SdICoopBulkDownloadStart>('invoice/sdicoop-portal-credentials', data);
+};
+
+export const deleteSdICoopPortalCredentials = () => {
+  return ariesServicesClient.delete<void>('invoice/sdicoop-portal-credentials');
+};
+
+/** Starts now the download from Fatture e Corrispettivi (normally daily). */
+export const startSdICoopPortalDownload = () => {
+  return ariesServicesClient.post<SdICoopBulkDownloadStart>('invoice/sdicoop-portal-download', null);
 };
 
 /** Courtesy PDF generated now (the "pdf" action returns the one archived by Delphi). */
@@ -144,6 +173,23 @@ export const previewInvoiceSdI = (year: number, id: number) => {
 /** test: collaudo environment (only with ENABLE_SDI_TEST_ENVIRONMENT), the invoice state doesn't change. */
 export const sendInvoiceToSdI = (year: number, id: number, params: { attachDdts: boolean; test: boolean }) => {
   return ariesServicesClient.post<InvoiceSdISendResult>(`invoice/${year}/${id}/sdi-send`, undefined, { params });
+};
+
+/**
+ * Manual signature, step 1: the FatturaPA to sign with the user's own software, with the name of the next send.
+ * Nothing is saved: the upload is compared with the invoice as it is then.
+ */
+export const getInvoiceSdIFileToSign = (year: number, id: number, params: { attachDdts: boolean; test: boolean }) => {
+  return ariesServicesClient.post<EInvoice>(`invoice/${year}/${id}/sdi-file-to-sign`, undefined, { params });
+};
+
+/** Manual signature, step 2: the signed .p7m, checked by the server (valid signature, same invoice) and sent to the SdI. */
+export const sendSignedInvoiceToSdI = (year: number, id: number, file: File, test: boolean) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return ariesServicesClient.post<InvoiceSdISendResult>(`invoice/${year}/${id}/sdi-send-signed`, formData, {
+    params: { test },
+  });
 };
 
 /** Writes the XML in the invoice folder too, like Delphi. */

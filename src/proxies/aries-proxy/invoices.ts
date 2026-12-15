@@ -6,6 +6,8 @@ import {
   InvoiceSaveRequest,
   InvoiceSearchRequest,
   InvoiceSettings,
+  SdICoopBulkDownloadQuery,
+  SdICoopPortalCredentialsSave,
 } from '~/types/aries-proxy/invoices';
 import {
   cloneInvoice,
@@ -20,7 +22,12 @@ import {
   getInvoicePdf,
   getInvoiceSdIStatus,
   getSdICoopStatus,
-  startSdICoopBulkDownload,
+  cancelSdICoopBulkDownload,
+  deleteSdICoopPortalCredentials,
+  getSdICoopBulkDownloadFileToSign,
+  saveSdICoopPortalCredentials,
+  sendSignedSdICoopBulkDownload,
+  startSdICoopPortalDownload,
   getInvoicesMetadata,
   getInvoicesTotals,
   promoteInvoice,
@@ -29,6 +36,8 @@ import {
   searchInvoiceBanks,
   searchInvoices,
   sendInvoiceToSdI,
+  getInvoiceSdIFileToSign,
+  sendSignedInvoiceToSdI,
   setInvoiceFlags,
 } from './api/invoices';
 
@@ -216,7 +225,7 @@ export const useInvoiceSettings = () => {
 export const useSdICoopStatus = (options?: {
   enabled?: boolean;
   staleTime?: number;
-  /** Polls while a bulk download is in progress (settings card): it lasts hours, so every 30 seconds. */
+  /** Polls while a download is in progress (settings card): the bulk one lasts hours, so every 30 seconds. */
   pollWhileDownloading?: boolean;
 }) => {
   return useQuery({
@@ -225,15 +234,60 @@ export const useSdICoopStatus = (options?: {
     enabled: options?.enabled ?? true,
     staleTime: options?.staleTime,
     refetchInterval: (query) =>
-      options?.pollWhileDownloading && query.state.data?.bulkDownload?.running ? 30000 : false,
+      options?.pollWhileDownloading &&
+      (query.state.data?.bulkDownload?.running || query.state.data?.portalDownload?.running)
+        ? 30000
+        : false,
   });
 };
 
-/** Starts now a bulk download; the outcome arrives with the SDICoop status. */
-export const useStartSdICoopBulkDownload = () => {
+/** Servizi massivi: the request to sign; the outcome arrives with the SDICoop status. */
+export const useSdICoopBulkDownloadFileToSign = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (days?: number) => (await startSdICoopBulkDownload(days)).data,
+    mutationFn: async ({ query, days }: { query: SdICoopBulkDownloadQuery; days?: number }) =>
+      (await getSdICoopBulkDownloadFileToSign(query, days)).data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: InvoiceQueryKeys.sdiCoopStatus }),
+  });
+};
+
+export const useSendSignedSdICoopBulkDownload = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => (await sendSignedSdICoopBulkDownload(file)).data,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: InvoiceQueryKeys.sdiCoopStatus }),
+  });
+};
+
+export const useCancelSdICoopBulkDownload = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => (await cancelSdICoopBulkDownload()).data,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: InvoiceQueryKeys.sdiCoopStatus }),
+  });
+};
+
+export const useSaveSdICoopPortalCredentials = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: SdICoopPortalCredentialsSave) => (await saveSdICoopPortalCredentials(data)).data,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: InvoiceQueryKeys.sdiCoopStatus }),
+  });
+};
+
+export const useDeleteSdICoopPortalCredentials = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => (await deleteSdICoopPortalCredentials()).data,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: InvoiceQueryKeys.sdiCoopStatus }),
+  });
+};
+
+/** Starts now the download from Fatture e Corrispettivi; the outcome arrives with the SDICoop status. */
+export const useStartSdICoopPortalDownload = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => (await startSdICoopPortalDownload()).data,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: InvoiceQueryKeys.sdiCoopStatus }),
   });
 };
@@ -255,6 +309,33 @@ export const useInvoiceSdIStatus = (year: number, id: number, options?: { enable
 };
 
 /** Sends to the SdI; a production send also marks the invoice as sent on the server. */
+/** Manual signature, step 1: the FatturaPA to sign (XML + file name). */
+export const useInvoiceSdIFileToSign = () => {
+  return useMutation({
+    mutationFn: async ({
+      year,
+      id,
+      attachDdts,
+      test,
+    }: {
+      year: number;
+      id: number;
+      attachDdts: boolean;
+      test: boolean;
+    }) => (await getInvoiceSdIFileToSign(year, id, { attachDdts, test })).data,
+  });
+};
+
+/** Manual signature, step 2: uploads the .p7m; the server checks it and sends it to the SdI. */
+export const useSendSignedInvoiceToSdI = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ year, id, file, test }: { year: number; id: number; file: File; test: boolean }) =>
+      (await sendSignedInvoiceToSdI(year, id, file, test)).data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: InvoiceQueryKeys.all }),
+  });
+};
+
 export const useSendInvoiceToSdI = () => {
   const queryClient = useQueryClient();
   return useMutation({
