@@ -9,6 +9,7 @@ import DataTableHead from '~/components/Table/DataTableHead';
 import DataTableBody from '~/components/Table/DataTableBody';
 import ScrollToTopButton from '~/components/Table/ScrollToTopButton';
 import { MainLabel, SecondaryLabel } from '~/components/Table/TableLabels';
+import QuoteStatusChip from '../components/QuoteStatusChip';
 import { useQuotesSearch } from '~/proxies/aries-proxy/quotes';
 import { Quote, QUOTE_OPEN_STATUS_IDS } from '~/types/aries-proxy/quotes';
 import SplitLayout from '~/components/Layout/SplitLayout';
@@ -31,36 +32,34 @@ const QuoteTableComponents: TableComponents<Quote> = {
 const QuoteTableRowContent: React.FC<{ quote: Quote }> = ({ quote }) => {
   const revisions = quote.revisions ?? [];
   const latestRevision = revisions[0];
+  const customerName = latestRevision?.customer?.companyName ?? '';
+  const destination = latestRevision?.destination
+    ? `${latestRevision.destination.municipality} ${latestRevision.destination.province ?? ''}`.trim()
+    : '';
 
   return (
     <>
-      <TableCell align="right">
+      <TableCell align="right" width={80}>
         <MainLabel>{quote.id}</MainLabel>
         <SecondaryLabel>{quote.year}</SecondaryLabel>
       </TableCell>
-      <TableCell>
-        <SecondaryLabel>{quote.note || 'N/A'}</SecondaryLabel>
+      <TableCell width={150}>
+        <QuoteStatusChip status={quote.status} statusId={quote.statusId} sx={{ maxWidth: 140 }} />
       </TableCell>
-      <TableCell>
-        <SecondaryLabel>{quote.status?.name ?? quote.statusId ?? '-'}</SecondaryLabel>
+      <TableCell width={120}>
+        <Chip size="small" label={quote.quoteType?.name ?? quote.quoteTypeId} sx={{ maxWidth: 110 }} />
       </TableCell>
-      <TableCell>
-        <Chip size="small" label={quote.quoteType?.name ?? quote.quoteTypeId} />
+      <TableCell sx={{ maxWidth: 0, minWidth: 220 }}>
+        <MainLabel title={customerName}>{customerName || '—'}</MainLabel>
+        <SecondaryLabel title={destination}>{destination || '—'}</SecondaryLabel>
       </TableCell>
-      <TableCell>
-        <SecondaryLabel>{latestRevision?.customer?.companyName ?? '—'}</SecondaryLabel>
+      <TableCell sx={{ maxWidth: 0, minWidth: 220 }}>
+        <SecondaryLabel title={quote.note ?? undefined}>{quote.note || '—'}</SecondaryLabel>
       </TableCell>
-      <TableCell>
-        <SecondaryLabel>
-          {latestRevision?.destination
-            ? `${latestRevision.destination.municipality} ${latestRevision.destination.province ?? ''}`.trim()
-            : '—'}
-        </SecondaryLabel>
-      </TableCell>
-      <TableCell align="center">
+      <TableCell align="center" width={70}>
         <Chip size="small" label={revisions.length} />
       </TableCell>
-      <TableCell align="right">
+      <TableCell align="right" width={120}>
         {latestRevision ? (
           <Button
             component={RouterLink}
