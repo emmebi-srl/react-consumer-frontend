@@ -34,6 +34,7 @@ import QuoteTotalsSummary from '../../components/QuoteTotalsSummary';
 import { formatEuro, formatQuoteDate } from '../../components/quoteFormat';
 import { computeItemsTotals, profitTone, sumLotTotals } from '../../quoteCalculations';
 import { useActiveId, useIsSidebarOpen, useResetSelection } from '../state';
+import QuoteStatusChip from '../../components/QuoteStatusChip';
 
 const ASIDE_INCLUDES =
   'revisions,revisions.customer,revisions.destination,revisions.lots,revisions.lots.items,revisions.locked,status,type';
@@ -222,7 +223,7 @@ const QuoteAside = () => {
         {quote && currentRevision ? (
           <>
             <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
-              {quote.status?.name ? <Chip label={quote.status.name} /> : null}
+              <QuoteStatusChip status={quote.status} statusId={quote.statusId} />
               {quote.quoteType?.name ? <Chip variant="outlined" label={quote.quoteType.name} /> : null}
               <Chip variant="outlined" label={`Revisione ${currentRevision.id}`} />
               {locked ? <Chip color="warning" icon={<Lock />} label="Sola lettura" /> : null}

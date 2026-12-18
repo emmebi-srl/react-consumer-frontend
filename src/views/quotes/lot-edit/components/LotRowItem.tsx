@@ -31,6 +31,7 @@ import DecimalField from '../../components/DecimalField';
 import { formatEuro, formatQuoteDate } from '../../components/quoteFormat';
 import { computeRow, getRowWarnings } from '../../quoteCalculations';
 import { LotRow, toRowAmounts } from '../lotEditorState';
+import ProductThumbnail from './ProductThumbnail';
 
 export const LOT_TABLE_COLUMNS = 12;
 
@@ -174,6 +175,9 @@ const LotRowItem: React.FC<Props> = ({
         <TableCell sx={{ ...cellSx, width: 150 }}>
           {isProduct ? (
             <Box sx={{ pt: 0.5 }}>
+              <Box sx={{ mb: 0.75 }}>
+                <ProductThumbnail productCode={row.articleId} />
+              </Box>
               <Link
                 href={buildProductDetailLink(row.articleId)}
                 target="_blank"

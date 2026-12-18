@@ -8,6 +8,7 @@ import SplitMain from '~/components/Layout/SplitMain';
 import { useQuoteById } from '~/proxies/aries-proxy/quotes';
 import { RouteConfig } from '~/routes/routeConfig';
 import { formatQuoteDate } from '../components/quoteFormat';
+import QuoteStatusChip from '../components/QuoteStatusChip';
 
 const QuoteDetailView = () => {
   const params = useParams<{ year?: string; quoteId?: string }>();
@@ -28,7 +29,7 @@ const QuoteDetailView = () => {
             <DetailPageHeader
               backTo={RouteConfig.QuoteList.buildLink()}
               title={`Preventivo #${quoteId} / ${year}`}
-              badges={quote ? <Chip label={quote.status?.name ?? quote.statusId ?? 'N/D'} /> : null}
+              badges={quote ? <QuoteStatusChip status={quote.status} statusId={quote.statusId} /> : null}
             />
 
             {quote && (
