@@ -1,6 +1,5 @@
 import { Alert, Button, CircularProgress, Stack, TableCell } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
-import DetailPageHeader from '~/components/Layout/DetailPageHeader';
 import PageContainer from '~/components/Layout/PageContainer';
 import DataTable from '~/components/Table/DataTable';
 import DataTableBody from '~/components/Table/DataTableBody';
@@ -16,6 +15,8 @@ import { AriesModule } from '~/types/aries-proxy/users';
 import { getStringDateByUnixtimestamp } from '~/utils/datetime-utils';
 import { formatMoney, newMoney } from '~/utils/money';
 import { RECEIVED_ID_PARAM } from '../supplierInvoiceHelpers';
+import SdICoopHealthBanner from '~/views/invoices/components/SdICoopHealthBanner';
+import SupplierInvoiceTabs from '../list/components/SupplierInvoiceTabs';
 
 const COLUMNS: ColumnConfig<'id'>[] = [
   { id: 'supplier', label: 'Fornitore', align: 'left' },
@@ -26,7 +27,10 @@ const COLUMNS: ColumnConfig<'id'>[] = [
   { id: 'actions', label: 'Azioni', align: 'right' },
 ];
 
-/** "Da importare": e-invoices received by the SDICoop channel whose file is not on an invoice yet. */
+/**
+ * "Da importare" tab of the supplier invoices: e-invoices received (SDICoop channel, Servizi massivi, Fatture e
+ * Corrispettivi) whose file is not on an invoice yet.
+ */
 const SupplierInvoiceReceivedView = () => {
   const { permission } = useModulePermission(AriesModule.SupplierInvoices);
   const query = useReceivedSupplierEInvoices();
@@ -34,15 +38,9 @@ const SupplierInvoiceReceivedView = () => {
   return (
     <PageContainer>
       <Stack spacing={3}>
-        <DetailPageHeader
-          backTo={RouteConfig.SupplierInvoiceList.buildLink()}
-          title="Fatture da importare"
-          actions={
-            <Button variant="outlined" onClick={() => void query.refetch()} disabled={query.isFetching}>
-              Aggiorna
-            </Button>
-          }
-        />
+        <SupplierInvoiceTabs receivedPage onRefresh={() => void query.refetch()} refreshing={query.isFetching} />
+
+        <SdICoopHealthBanner scope="received" />
         {query.isError ? <Alert severity="error">Non sono riuscito a leggere le fatture ricevute.</Alert> : null}
         {query.isLoading ? <CircularProgress /> : null}
         {query.data?.length === 0 ? (
