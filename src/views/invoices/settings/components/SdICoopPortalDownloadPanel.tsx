@@ -91,9 +91,9 @@ const SdICoopPortalDownloadPanel = ({ download, canStart, canEditCredentials }: 
           Disattivato sul servizio SDICoop (SdICoop:PortalDownload:Enabled).
         </Typography>
       ) : !configured ? (
-        <Alert severity={credentials?.error ? 'error' : 'warning'}>
+        <Alert severity={credentials?.error ? 'error' : 'info'}>
           {credentials?.error ??
-            'Credenziali Fisconline/Entratel non inserite: le fatture che non arrivano tramite SDICoop (altro codice destinatario, PEC, messe a disposizione) non vengono scaricate.'}
+            'Facoltativo: serve un utente Fisconline/Entratel (le nuove credenziali Fisconline non vengono più rilasciate, Entratel solo a chi ne ha i requisiti). Senza, le fatture che non arrivano tramite SDICoop si recuperano con lo scarico massivo su richiesta qui sotto.'}
           {!canEditCredentials ? ' Le può inserire un utente con il permesso di modifica delle impostazioni.' : ''}
         </Alert>
       ) : (

@@ -11,10 +11,17 @@ const canEditSettings = { value: true };
 vi.mock('~/proxies/aries-proxy/invoices', () => ({
   useSdICoopStatus: () => useSdICoopStatusMock(),
   useSaveSdICoopPortalCredentials: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useSdICoopBulkDownloadFileToSign: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useSendSignedSdICoopBulkDownload: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCancelSdICoopBulkDownload: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
+const showModalMock = vi.fn(() => Promise.resolve({ action: 'SIGNED' }));
+vi.mock('~/modals/Modal', () => ({ useModal: () => ({ showModal: showModalMock }) }));
+const canEditInvoices = { value: true };
 vi.mock('~/proxies/aries-proxy/users', () => ({
   useModulePermission: (module: unknown) => ({
-    permission: module === AriesModule.Settings ? { canEdit: canEditSettings.value } : { canEdit: true },
+    permission:
+      module === AriesModule.Settings ? { canEdit: canEditSettings.value } : { canEdit: canEditInvoices.value },
   }),
 }));
 
@@ -53,6 +60,8 @@ const renderBanner = () =>
 describe('SdICoopHealthBanner', () => {
   beforeEach(() => {
     canEditSettings.value = true;
+    canEditInvoices.value = true;
+    showModalMock.mockClear();
   });
 
   it('offers the quick password update over the supplier invoices when the password is expiring', () => {
@@ -81,5 +90,60 @@ describe('SdICoopHealthBanner', () => {
     expect(screen.getByText(/scade tra 5 giorni/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Aggiorna password' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Dettagli' })).toBeTruthy();
+  });
+});
+
+const noCredentialsStatus = (lastSuccessAt?: number): SdICoopStatus => ({
+  enabled: true,
+  serviceAvailable: true,
+  portalDownload: {
+    enabled: true,
+    running: false,
+    blocked: false,
+    lastListed: 0,
+    lastImported: 0,
+    lastSkipped: 0,
+    lastFailed: 0,
+    credentials: { configured: false },
+  },
+  bulkDownload: {
+    enabled: true,
+    running: false,
+    lastSuccessAt,
+    lastListed: 0,
+    lastImported: 0,
+    lastSkipped: 0,
+    lastFailed: 0,
+  },
+});
+
+describe('SdICoopHealthBanner without Fisconline/Entratel credentials', () => {
+  beforeEach(() => {
+    canEditInvoices.value = true;
+    showModalMock.mockClear();
+  });
+
+  it('offers "Richiedi scarico" when the bulk download was never done, and opens the signature modal', () => {
+    useSdICoopStatusMock.mockReturnValue({ data: noCredentialsStatus() });
+    renderBanner();
+    expect(screen.getByText(/Scarico massivo mai eseguito/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /credenziali/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Richiedi scarico' }));
+    expect(showModalMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides the button without the invoices edit permission and when the last download is recent', () => {
+    canEditInvoices.value = false;
+    useSdICoopStatusMock.mockReturnValue({ data: noCredentialsStatus(Math.floor(Date.now() / 1000) - 20 * DAY) });
+    const { unmount } = renderBanner();
+    expect(screen.getByText(/20 giorni fa/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Richiedi scarico' })).toBeNull();
+    unmount();
+
+    canEditInvoices.value = true;
+    useSdICoopStatusMock.mockReturnValue({ data: noCredentialsStatus(Math.floor(Date.now() / 1000) - 2 * DAY) });
+    renderBanner();
+    expect(screen.getByText(/ultimo scarico massivo/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Richiedi scarico' })).toBeNull();
   });
 });
