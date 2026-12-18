@@ -209,10 +209,11 @@ export const useSupplierInvoiceAvailableDocuments = (supplierId: number) =>
     refetchOnMount: 'always',
   });
 
-export const useReceivedSupplierEInvoices = () =>
+export const useReceivedSupplierEInvoices = (options: { enabled?: boolean } = {}) =>
   useQuery({
     queryKey: SupplierInvoiceQueryKeys.received,
     queryFn: async () => (await getReceivedSupplierEInvoices()).data.invoices,
+    enabled: options.enabled ?? true,
   });
 
 export const useSupplierInvoiceAttachments = (year: number, id: number) =>

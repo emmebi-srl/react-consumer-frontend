@@ -12,16 +12,9 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import ManualSignatureModal from '~/components/Modals/ManualSignatureModal';
-import useSnackbar from '~/hooks/useSnackbar';
-import { useModal } from '~/modals/Modal';
-import {
-  useCancelSdICoopBulkDownload,
-  useSdICoopBulkDownloadFileToSign,
-  useSendSignedSdICoopBulkDownload,
-} from '~/proxies/aries-proxy/invoices';
 import { SdICoopBulkDownload, SdICoopBulkDownloadQuery } from '~/types/aries-proxy/invoices';
 import { getStringDateByUnixtimestamp, getStringDateTimeByUnixtimestamp } from '~/utils/datetime-utils';
+import useSdICoopBulkDownloadRequest from '../../components/useSdICoopBulkDownloadRequest';
 
 interface Props {
   download: SdICoopBulkDownload;
@@ -33,29 +26,14 @@ const MAX_DAYS = 90;
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-/** Saves the request to sign (base64) as a file on the user's computer. */
-const saveBase64File = (fileName: string, contentBase64: string) => {
-  const bytes = Uint8Array.from(atob(contentBase64), (char) => char.charCodeAt(0));
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/xml' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
-
 /**
  * Bulk download of the received invoices with the Servizi massivi SDICoop of the Agenzia delle Entrate, on request:
  * the request is signed by hand by the legal representative (ManualSignatureModal), then the AdE prepares the
  * archives in some hours and the new invoices go among the received ones to import. For gaps and old periods:
- * the daily download is the one of Fatture e Corrispettivi.
+ * without Fisconline/Entratel credentials it is the only way to get the invoices that don't reach SDICoop.
  */
 const SdICoopBulkDownloadPanel = ({ download, canStart }: Props) => {
-  const snackbar = useSnackbar();
-  const modal = useModal();
-  const fileToSignMutation = useSdICoopBulkDownloadFileToSign();
-  const sendSignedMutation = useSendSignedSdICoopBulkDownload();
-  const cancelMutation = useCancelSdICoopBulkDownload();
+  const { request: requestDownload, busy: requesting } = useSdICoopBulkDownloadRequest();
   const [query, setQuery] = useState<SdICoopBulkDownloadQuery>('received');
   const [days, setDays] = useState<string>('');
 
@@ -64,42 +42,9 @@ const SdICoopBulkDownloadPanel = ({ download, canStart }: Props) => {
   const daysValid =
     parsedDays === undefined || (Number.isInteger(parsedDays) && parsedDays >= 1 && parsedDays <= MAX_DAYS);
 
-  const request = async () => {
-    const result = await modal.showModal({
-      component: ManualSignatureModal,
-      props: {
-        title: "Richiesta di scarico massivo all'Agenzia delle Entrate",
-        notice: (
-          <Alert severity="info">
-            La richiesta va firmata con firma qualificata (CAdES, file .p7m) dal legale rappresentante dell&apos;azienda
-            o da un intermediario delegato. Il file da firmare vale 24 ore.
-          </Alert>
-        ),
-        uploadLabel: "Carica e invia all'Agenzia",
-        download: async () => {
-          const file = await fileToSignMutation.mutateAsync({ query, days: parsedDays });
-          saveBase64File(file.fileName, file.contentBase64);
-          return file.fileName;
-        },
-        upload: async (file: File) => {
-          const sent = await sendSignedMutation.mutateAsync(file);
-          snackbar.success(
-            sent.message || "Richiesta inviata all'Agenzia delle Entrate: le fatture arrivano tra qualche ora",
-          );
-        },
-      },
-    });
-    // Closed without sending (SIGNED after the upload): the prepared request is dropped (it expires after 24 hours anyway).
-    if (result.action === 'CLOSE') {
-      try {
-        await cancelMutation.mutateAsync();
-      } catch {
-        // Not important: the service drops it after 24 hours.
-      }
-    }
-  };
+  const request = () => requestDownload(query, parsedDays);
 
-  const busy = download.running || fileToSignMutation.isPending || sendSignedMutation.isPending;
+  const busy = download.running || requesting;
   const failedLast =
     !download.running &&
     !!download.lastAttemptAt &&

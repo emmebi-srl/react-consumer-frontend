@@ -135,7 +135,7 @@ describe('SdICoopStatusCard', () => {
     expect(screen.queryByRole('button', { name: /credenziali/ })).toBeNull();
   });
 
-  it('asks for the credentials when they are missing', () => {
+  it('offers the optional credentials when they are missing', () => {
     mockStatus({
       enabled: true,
       serviceAvailable: true,
@@ -152,7 +152,7 @@ describe('SdICoopStatusCard', () => {
       },
     });
     render(<SdICoopStatusCard canStartDownload canEditCredentials />);
-    expect(screen.getByText(/Credenziali Fisconline\/Entratel non inserite/)).toBeTruthy();
+    expect(screen.getByText(/Facoltativo: serve un utente Fisconline\/Entratel/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Inserisci credenziali/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Scarica ora/ })).toBeNull();
   });

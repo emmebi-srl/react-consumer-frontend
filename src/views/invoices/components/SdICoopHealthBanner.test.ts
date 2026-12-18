@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SdICoopPortalCredentials, SdICoopPortalDownload, SdICoopStatus } from '~/types/aries-proxy/invoices';
-import { getSdICoopHealth } from './SdICoopHealthBanner';
+import {
+  SdICoopBulkDownload,
+  SdICoopPortalCredentials,
+  SdICoopPortalDownload,
+  SdICoopStatus,
+} from '~/types/aries-proxy/invoices';
+import { BULK_DOWNLOAD_REMINDER_DAYS, getSdICoopHealth } from './SdICoopHealthBanner';
 
 vi.mock('~/proxies/aries-proxy/invoices', () => ({ useSdICoopStatus: vi.fn() }));
 vi.mock('~/proxies/aries-proxy/users', () => ({ useModulePermission: vi.fn() }));
@@ -31,6 +36,16 @@ const download = (data: Partial<SdICoopPortalDownload>): SdICoopPortalDownload =
   running: false,
   blocked: false,
   credentials: credentials(),
+  lastListed: 0,
+  lastImported: 0,
+  lastSkipped: 0,
+  lastFailed: 0,
+  ...data,
+});
+
+const bulk = (data: Partial<SdICoopBulkDownload>): SdICoopBulkDownload => ({
+  enabled: true,
+  running: false,
   lastListed: 0,
   lastImported: 0,
   lastSkipped: 0,
@@ -118,14 +133,53 @@ describe('getSdICoopHealth', () => {
     expect(getSdICoopHealth(expired, 'received', now)?.severity).toBe('error');
   });
 
-  it('warns when the credentials are missing and is red when they are not readable', () => {
-    const missing = status({ portalDownload: download({ credentials: { configured: false } }) });
-    expect(getSdICoopHealth(missing, 'received', now)?.text).toMatch(/inserire le credenziali/);
-    expect(getSdICoopHealth(missing, 'received', now)?.credentials).toBe('edit');
+  it('is red when the saved credentials are not readable', () => {
     const unreadable = status({
       portalDownload: download({ credentials: { configured: false, error: 'Credenziali salvate non leggibili.' } }),
     });
     expect(getSdICoopHealth(unreadable, 'received', now)?.severity).toBe('error');
+    expect(getSdICoopHealth(unreadable, 'received', now)?.credentials).toBe('edit');
+  });
+
+  describe('without Fisconline/Entratel credentials (Servizi massivi)', () => {
+    const noCredentials = download({ credentials: { configured: false } });
+    const withBulk = (data: Partial<SdICoopBulkDownload>) =>
+      status({ portalDownload: noCredentials, bulkDownload: bulk(data) });
+
+    it('never asks to insert the credentials', () => {
+      const health = getSdICoopHealth(status({ portalDownload: noCredentials }), 'received', now);
+      expect(health?.severity).toBe('success');
+      expect(health?.credentials).toBeUndefined();
+    });
+
+    it('asks for the first bulk download', () => {
+      const health = getSdICoopHealth(withBulk({}), 'received', now);
+      expect(health?.severity).toBe('warning');
+      expect(health?.text).toMatch(/mai eseguito/);
+      expect(health?.bulkRequest).toBe(true);
+    });
+
+    it(`asks again after ${BULK_DOWNLOAD_REMINDER_DAYS} days`, () => {
+      const recent = withBulk({ lastSuccessAt: now - BULK_DOWNLOAD_REMINDER_DAYS * DAY });
+      expect(getSdICoopHealth(recent, 'received', now)?.severity).toBe('success');
+      expect(getSdICoopHealth(recent, 'received', now)?.text).toMatch(/ultimo scarico massivo/);
+      const old = withBulk({ lastSuccessAt: now - (BULK_DOWNLOAD_REMINDER_DAYS + 1) * DAY });
+      expect(getSdICoopHealth(old, 'received', now)?.text).toMatch(/11 giorni fa/);
+      expect(getSdICoopHealth(old, 'received', now)?.bulkRequest).toBe(true);
+    });
+
+    it('shows the failed request and nothing while one is running', () => {
+      const failed = withBulk({ lastSuccessAt: now - DAY, lastAttemptAt: now - 60, lastError: 'Richiesta rifiutata.' });
+      expect(getSdICoopHealth(failed, 'received', now)?.text).toMatch(/non è riuscita: Richiesta rifiutata/);
+      expect(getSdICoopHealth(withBulk({ running: true }), 'received', now)?.severity).toBe('success');
+    });
+
+    it('is not shown on the issued invoices nor when the credentials are saved', () => {
+      expect(getSdICoopHealth(withBulk({}), 'issued', now)?.severity).toBe('success');
+      const saved = status({ portalDownload: download({ lastSuccessAt: now - DAY }), bulkDownload: bulk({}) });
+      expect(getSdICoopHealth(saved, 'received', now)?.severity).toBe('success');
+      expect(getSdICoopHealth(saved, 'received', now)?.bulkRequest).toBeUndefined();
+    });
   });
 
   it('warns when the first download failed', () => {

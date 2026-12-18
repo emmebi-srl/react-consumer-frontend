@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Key } from '@mui/icons-material';
+import { Draw, Key } from '@mui/icons-material';
 import { Alert, AlertColor, Button, Stack } from '@mui/material';
 import { Link } from 'react-router-dom';
 import { useSdICoopStatus } from '~/proxies/aries-proxy/invoices';
@@ -9,6 +9,7 @@ import { SdICoopStatus } from '~/types/aries-proxy/invoices';
 import { AriesModule } from '~/types/aries-proxy/users';
 import { getStringDateTimeByUnixtimestamp } from '~/utils/datetime-utils';
 import SdICoopPortalCredentialsDialog from './SdICoopPortalCredentialsDialog';
+import useSdICoopBulkDownloadRequest from './useSdICoopBulkDownloadRequest';
 
 /** The download from Fatture e Corrispettivi runs every day: yellow when the last completed one is older than this. */
 export const PORTAL_DOWNLOAD_STALE_DAYS = 3;
@@ -17,7 +18,13 @@ const CERTIFICATE_WARNING_DAYS = 30;
 
 const DAY_SECONDS = 24 * 60 * 60;
 
-/** issued: invoices sent to the SdI; received: supplier invoices (SDICoop reception and Fatture e Corrispettivi). */
+/** The Servizi massivi are requested by hand: without Fisconline/Entratel credentials, yellow after this many days. */
+export const BULK_DOWNLOAD_REMINDER_DAYS = 10;
+
+/**
+ * issued: invoices sent to the SdI; received: supplier invoices (SDICoop reception, Fatture e Corrispettivi, Servizi
+ * massivi).
+ */
 export type SdICoopHealthScope = 'issued' | 'received';
 
 export interface SdICoopHealth {
@@ -28,6 +35,8 @@ export interface SdICoopHealth {
    * data (missing, unreadable or refused credentials).
    */
   credentials?: 'renew' | 'edit';
+  /** "Richiedi scarico" of the Servizi massivi (no Fisconline/Entratel credentials, none or an old bulk download). */
+  bulkRequest?: boolean;
 }
 
 const getCertificateHealth = (status: SdICoopStatus): SdICoopHealth | null => {
@@ -42,9 +51,16 @@ const getCertificateHealth = (status: SdICoopStatus): SdICoopHealth | null => {
   return null;
 };
 
+/** Fisconline/Entratel credentials saved (also when this server can't read them): their warnings win. */
+const hasPortalCredentials = (status: SdICoopStatus) => {
+  const download = status.portalDownload;
+  return !!download?.enabled && (!!download.credentials?.configured || !!download.credentials?.error);
+};
+
 /**
- * Daily download from Fatture e Corrispettivi: red when the credentials were refused or the password expired, yellow
- * when they are missing, the password is about to expire or the download has not worked for some days.
+ * Daily download from Fatture e Corrispettivi, only once the Fisconline/Entratel credentials were saved (few companies
+ * can get them): red when they were refused, unreadable or the password expired, yellow when the password is about to
+ * expire or the download has not worked for some days. Null when they were never saved.
  */
 const getPortalDownloadHealth = (status: SdICoopStatus, now: number): SdICoopHealth | null => {
   const download = status.portalDownload;
@@ -57,12 +73,7 @@ const getPortalDownloadHealth = (status: SdICoopStatus, now: number): SdICoopHea
       text: `Scarico da Fatture e Corrispettivi fermo: ${credentials.error}`,
       credentials: 'edit',
     };
-  if (!credentials?.configured)
-    return {
-      severity: 'warning',
-      text: 'Scarico da Fatture e Corrispettivi non attivo: inserire le credenziali Fisconline/Entratel.',
-      credentials: 'edit',
-    };
+  if (!credentials?.configured) return null;
   if (download.blocked)
     return { severity: 'error', text: `Scarico da Fatture e Corrispettivi sospeso.${reason}`, credentials: 'edit' };
   const days = credentials.daysToPasswordExpiry;
@@ -96,8 +107,58 @@ const getPortalDownloadHealth = (status: SdICoopStatus, now: number): SdICoopHea
   return null;
 };
 
+/**
+ * Servizi massivi, only without Fisconline/Entratel credentials (then they are the only way to get the supplier invoices
+ * that don't reach SDICoop): yellow when never done, when the last request failed or when the last completed one is
+ * older than BULK_DOWNLOAD_REMINDER_DAYS, with "Richiedi scarico".
+ */
+const getBulkDownloadHealth = (status: SdICoopStatus, now: number): SdICoopHealth | null => {
+  const download = status.bulkDownload;
+  if (!download?.enabled || download.running) return null;
+  const failedLast =
+    !!download.lastAttemptAt && (!download.lastSuccessAt || download.lastAttemptAt > download.lastSuccessAt);
+  if (failedLast && download.lastError)
+    return {
+      severity: 'warning',
+      text: `L'ultima richiesta di scarico massivo non è riuscita: ${download.lastError}`,
+      bulkRequest: true,
+    };
+  if (!download.lastSuccessAt)
+    return {
+      severity: 'warning',
+      text:
+        'Scarico massivo mai eseguito: le fatture fornitori che non arrivano tramite SDICoop (altro codice ' +
+        'destinatario, PEC, messe a disposizione) non vengono recuperate. Richiedi lo scarico degli ultimi 90 giorni.',
+      bulkRequest: true,
+    };
+  const days = Math.floor((now - download.lastSuccessAt) / DAY_SECONDS);
+  if (days > BULK_DOWNLOAD_REMINDER_DAYS)
+    return {
+      severity: 'warning',
+      text:
+        `Ultimo scarico massivo ${days} giorni fa (${getStringDateTimeByUnixtimestamp(download.lastSuccessAt)}): ` +
+        'richiedi lo scarico per recuperare le fatture fornitori non arrivate tramite SDICoop.',
+      bulkRequest: true,
+    };
+  return null;
+};
+
+/** With Fisconline/Entratel credentials the daily download, otherwise the Servizi massivi. */
+const getReceivedDownloadHealth = (status: SdICoopStatus, now: number) =>
+  hasPortalCredentials(status) ? getPortalDownloadHealth(status, now) : getBulkDownloadHealth(status, now);
+
+const getBulkOkText = (status: SdICoopStatus) => {
+  const download = status.bulkDownload;
+  if (!download?.enabled) return 'Canale SDICoop attivo: le fatture fornitori arrivano dal SdI.';
+  if (download.running) return 'Canale SDICoop attivo, scarico massivo in corso.';
+  if (download.lastSuccessAt)
+    return `Canale SDICoop attivo, ultimo scarico massivo: ${getStringDateTimeByUnixtimestamp(download.lastSuccessAt)}.`;
+  return 'Canale SDICoop attivo: le fatture fornitori arrivano dal SdI.';
+};
+
 const getOkText = (status: SdICoopStatus, scope: SdICoopHealthScope) => {
   if (scope === 'issued') return 'Canale SDICoop attivo: invio al SdI e notifiche funzionanti.';
+  if (!hasPortalCredentials(status)) return getBulkOkText(status);
   const download = status.portalDownload;
   if (!download?.enabled) return 'Canale SDICoop attivo: le fatture fornitori arrivano dal SdI.';
   if (download.running) return 'Canale SDICoop attivo, scarico da Fatture e Corrispettivi in corso.';
@@ -125,7 +186,7 @@ export const getSdICoopHealth = (
           : 'Servizio SDICoop non raggiungibile: le fatture fornitori non arrivano.') +
         (status.message ? ` ${status.message}` : ''),
     };
-  const problems = [getCertificateHealth(status), scope === 'received' ? getPortalDownloadHealth(status, now) : null];
+  const problems = [getCertificateHealth(status), scope === 'received' ? getReceivedDownloadHealth(status, now) : null];
   return (
     problems.find((problem) => problem?.severity === 'error') ??
     problems.find((problem) => !!problem) ?? { severity: 'success', text: getOkText(status, scope) }
@@ -134,9 +195,10 @@ export const getSdICoopHealth = (
 
 /**
  * Band over the invoice and supplier invoice lists: green when the SDICoop channel works, yellow or red when the
- * service is down, the certificate is expiring or the download from Fatture e Corrispettivi has stopped (missing or
- * expiring credentials included). Users who can edit the settings update the credentials from here: from 15 days
- * before the expiry the password renewal is one click away.
+ * service is down, the certificate is expiring or the received invoices are not being downloaded. With Fisconline/Entratel
+ * credentials: users who can edit the settings update them from here (from 15 days before the expiry the password
+ * renewal is one click away). Without them: users who can edit the invoices request the Servizi massivi from here
+ * (never done, failed or older than BULK_DOWNLOAD_REMINDER_DAYS).
  */
 const SdICoopHealthBanner: React.FC<{ scope: SdICoopHealthScope }> = ({ scope }) => {
   const statusQuery = useSdICoopStatus({ staleTime: 5 * 60 * 1000 });
@@ -144,11 +206,13 @@ const SdICoopHealthBanner: React.FC<{ scope: SdICoopHealthScope }> = ({ scope })
   const { permission } = useModulePermission(AriesModule.Invoices);
   const { permission: settingsPermission } = useModulePermission(AriesModule.Settings);
   const [editingCredentials, setEditingCredentials] = useState(false);
+  const bulkRequest = useSdICoopBulkDownloadRequest();
   const health = getSdICoopHealth(statusQuery.data, scope);
   const download = statusQuery.data?.portalDownload;
   if (!health) return null;
 
   const credentialsAction = health.credentials && download && settingsPermission?.canEdit ? health.credentials : null;
+  const canRequestBulk = !!health.bulkRequest && !!permission?.canEdit;
   const details =
     permission && health.severity !== 'success' ? (
       <Button color="inherit" size="small" component={Link} to={RouteConfig.InvoiceSettings.buildLink()}>
@@ -162,7 +226,7 @@ const SdICoopHealthBanner: React.FC<{ scope: SdICoopHealthScope }> = ({ scope })
         severity={health.severity}
         sx={{ py: 0, alignItems: 'center' }}
         action={
-          credentialsAction || details ? (
+          credentialsAction || canRequestBulk || details ? (
             <Stack direction="row" spacing={1}>
               {credentialsAction ? (
                 <Button
@@ -177,6 +241,18 @@ const SdICoopHealthBanner: React.FC<{ scope: SdICoopHealthScope }> = ({ scope })
                     : download?.credentials?.configured
                       ? 'Aggiorna credenziali'
                       : 'Inserisci credenziali'}
+                </Button>
+              ) : null}
+              {canRequestBulk ? (
+                <Button
+                  color="inherit"
+                  size="small"
+                  variant="outlined"
+                  startIcon={<Draw />}
+                  disabled={bulkRequest.busy}
+                  onClick={() => void bulkRequest.request('received')}
+                >
+                  Richiedi scarico
                 </Button>
               ) : null}
               {details}

@@ -1,11 +1,15 @@
-import { Add, EventRepeat, MoveToInbox, Refresh, Settings } from '@mui/icons-material';
-import { Button } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import { Add, EventRepeat, Refresh, Settings } from '@mui/icons-material';
+import { Button, Chip } from '@mui/material';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import ListTabs, { ALL_TAB_KEY, OPEN_TAB_KEY } from '~/components/Layout/ListTabs';
 import ConfirmationModal from '~/components/Modals/ConfirmationModal';
 import useSnackbar from '~/hooks/useSnackbar';
 import { useModal } from '~/modals/Modal';
-import { useSaveSupplierInvoiceSettings, useSupplierInvoiceLookups } from '~/proxies/aries-proxy/supplier-invoices';
+import {
+  useReceivedSupplierEInvoices,
+  useSaveSupplierInvoiceSettings,
+  useSupplierInvoiceLookups,
+} from '~/proxies/aries-proxy/supplier-invoices';
 import { useModulePermission } from '~/proxies/aries-proxy/users';
 import { RouteConfig } from '~/routes/routeConfig';
 import { AriesModule } from '~/types/aries-proxy/users';
@@ -14,17 +18,22 @@ import { SUPPLIER_INVOICE_PRO_FORMA_STATUS_ID } from '~/types/aries-proxy/suppli
 import { useFilterState, useUpdateFilter } from '../state';
 
 const PRO_FORMA_TAB_KEY = 'pro-forma';
+export const RECEIVED_TAB_KEY = 'received';
 
 interface Props {
   onRefresh: () => void;
   refreshing: boolean;
+  /** On the "Da importare" page (its own route): the tab is selected and the other tabs go back to the list. */
+  receivedPage?: boolean;
 }
 
 /**
- * Tutte / Aperte (`SUPPLIER_INVOICE_OPEN_STATUS_IDS`) / Prefatture + page actions.
+ * Tutte / Aperte (`SUPPLIER_INVOICE_OPEN_STATUS_IDS`) / Prefatture / Da importare (e-invoices received and not imported
+ * yet, its own page, with their count) + page actions.
  * "Prefatture" is just the pro-forma status, so the "Stato" filter can still pick any other status.
  */
-const SupplierInvoiceTabs: React.FC<Props> = ({ onRefresh, refreshing }) => {
+const SupplierInvoiceTabs: React.FC<Props> = ({ onRefresh, refreshing, receivedPage = false }) => {
+  const navigate = useNavigate();
   const filters = useFilterState();
   const updateFilter = useUpdateFilter();
   const modal = useModal();
@@ -32,6 +41,10 @@ const SupplierInvoiceTabs: React.FC<Props> = ({ onRefresh, refreshing }) => {
   const { permission } = useModulePermission(AriesModule.SupplierInvoices);
   const { data: lookups } = useSupplierInvoiceLookups();
   const settingsMutation = useSaveSupplierInvoiceSettings();
+  const canImport = !!permission?.canInsert;
+  // Only who can import sees the tab; the query is shared with the "Da importare" page.
+  const receivedQuery = useReceivedSupplierEInvoices({ enabled: canImport });
+  const toImport = receivedQuery.data?.length ?? 0;
 
   /** TFSupplierInvoiceSettings has only this option. */
   const changeSettings = async () => {
@@ -52,11 +65,13 @@ const SupplierInvoiceTabs: React.FC<Props> = ({ onRefresh, refreshing }) => {
     }
   };
 
-  const selectedTabKey = filters.open
-    ? OPEN_TAB_KEY
-    : filters.statusId === SUPPLIER_INVOICE_PRO_FORMA_STATUS_ID
-      ? PRO_FORMA_TAB_KEY
-      : ALL_TAB_KEY;
+  const selectedTabKey = receivedPage
+    ? RECEIVED_TAB_KEY
+    : filters.open
+      ? OPEN_TAB_KEY
+      : filters.statusId === SUPPLIER_INVOICE_PRO_FORMA_STATUS_ID
+        ? PRO_FORMA_TAB_KEY
+        : ALL_TAB_KEY;
 
   return (
     <ListTabs
@@ -64,11 +79,25 @@ const SupplierInvoiceTabs: React.FC<Props> = ({ onRefresh, refreshing }) => {
         { key: ALL_TAB_KEY, label: 'Tutte' },
         { key: OPEN_TAB_KEY, label: 'Aperte' },
         { key: PRO_FORMA_TAB_KEY, label: 'Prefatture' },
+        ...(canImport
+          ? [
+              {
+                key: RECEIVED_TAB_KEY,
+                label: 'Da importare',
+                icon: toImport ? <Chip size="small" color="warning" label={toImport} /> : null,
+              },
+            ]
+          : []),
       ]}
       selectedTabKey={selectedTabKey}
       onSelect={(tab) => {
+        if (tab.key === RECEIVED_TAB_KEY) {
+          if (!receivedPage) navigate(RouteConfig.SupplierInvoiceReceived.buildLink());
+          return;
+        }
         updateFilter('open', tab.key === OPEN_TAB_KEY ? true : undefined);
         updateFilter('statusId', tab.key === PRO_FORMA_TAB_KEY ? SUPPLIER_INVOICE_PRO_FORMA_STATUS_ID : undefined);
+        if (receivedPage) navigate(RouteConfig.SupplierInvoiceList.buildLink());
       }}
       actions={
         <>
@@ -90,14 +119,6 @@ const SupplierInvoiceTabs: React.FC<Props> = ({ onRefresh, refreshing }) => {
           ) : null}
           {permission?.canInsert ? (
             <>
-              <Button
-                variant="outlined"
-                startIcon={<MoveToInbox />}
-                component={RouterLink}
-                to={RouteConfig.SupplierInvoiceReceived.buildLink()}
-              >
-                Da importare
-              </Button>
               <Button
                 variant="contained"
                 startIcon={<Add />}
