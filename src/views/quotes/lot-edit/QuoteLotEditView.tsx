@@ -54,6 +54,7 @@ import LotHeaderCard from './components/LotHeaderCard';
 import LotPdfsCard from './components/LotPdfsCard';
 import LotRowsTable, { LotRowActions } from './components/LotRowsTable';
 import SaveDefaultLotDialog from './components/SaveDefaultLotDialog';
+import QuoteStatusChip from '../components/QuoteStatusChip';
 import {
   allMounted,
   duplicateRow,
@@ -658,7 +659,7 @@ const QuoteLotEditView = () => {
             badges={
               <>
                 <Chip size="small" label={`Preventivo ${quoteId}/${year} · rev. ${revisionId}`} />
-                {quote?.status?.name ? <Chip size="small" variant="outlined" label={quote.status.name} /> : null}
+                {quote?.status ? <QuoteStatusChip status={quote.status} /> : null}
                 {locked ? <Chip size="small" color="warning" label="Sola lettura" /> : null}
                 {dirty ? <Chip size="small" color="info" variant="outlined" label="Modifiche non salvate" /> : null}
               </>

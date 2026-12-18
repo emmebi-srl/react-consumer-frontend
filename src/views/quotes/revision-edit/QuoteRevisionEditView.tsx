@@ -72,6 +72,7 @@ import DefaultLotPickerDialog from './components/DefaultLotPickerDialog';
 import QuoteFilesCard from './components/QuoteFilesCard';
 import RevisionLotsCard from './components/RevisionLotsCard';
 import { RevisionFormValues, toQuoteUpdate, toRevisionFormValues, toRevisionUpdate } from './revisionFormValues';
+import QuoteStatusChip from '../components/QuoteStatusChip';
 
 const QUOTE_INCLUDES = 'status,revisions,revisions.customer,revisions.lots,revisions.lots.items';
 
@@ -540,7 +541,7 @@ const QuoteRevisionEditView = () => {
             title={`Preventivo ${quoteId}/${year} · revisione ${revisionId}`}
             badges={
               <>
-                {quote.status?.name ? <Chip size="small" label={quote.status.name} /> : null}
+                {quote.status ? <QuoteStatusChip status={quote.status} /> : null}
                 {locked ? <Chip size="small" color="warning" label="Sola lettura" /> : null}
                 {dirty ? <Chip size="small" color="info" variant="outlined" label="Modifiche non salvate" /> : null}
               </>
