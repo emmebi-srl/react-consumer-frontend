@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Add, Refresh } from '@mui/icons-material';
 import { Button, Chip, Stack, TableBody, TableCell, TableRow, Typography } from '@mui/material';
+import { useQueryClient } from '@tanstack/react-query';
 import { TableComponents, TableVirtuoso, TableVirtuosoHandle } from 'react-virtuoso';
 import DataTable from '~/components/Table/DataTable';
 import DataTableBody from '~/components/Table/DataTableBody';
@@ -13,15 +14,18 @@ import ScrollToTopButton from '~/components/Table/ScrollToTopButton';
 import SplitLayout from '~/components/Layout/SplitLayout';
 import SplitMain from '~/components/Layout/SplitMain';
 import { MainLabel, SecondaryLabel } from '~/components/Table/TableLabels';
-import { useMobileReports, useReportsSearch } from '~/proxies/aries-proxy/reports';
+import { ReportQueryKeys, useMobileReports, useReportsSearch } from '~/proxies/aries-proxy/reports';
+import { useModulePermission } from '~/proxies/aries-proxy/users';
+import { AriesModule } from '~/types/aries-proxy/users';
 import { RouteConfig } from '~/routes/routeConfig';
 import { Report, ReportMobileIntervention } from '~/types/aries-proxy/reports';
 import { getStringDateByUnixtimestamp } from '~/utils/datetime-utils';
 import ReportAside from './components/ReportAside';
 import ReportBar from './components/ReportBar';
+import ReportTotalsCards from './components/ReportTotalsCards';
 import ReportTableHeading from './components/ReportTableHeading';
 import ReportTableRow from './components/ReportTableRow';
-import { useFilterState } from './state';
+import { toReportSearchRequest, useFilterState } from './state';
 
 const ReportTableComponents: TableComponents<Report> = {
   Table: DataTable,
@@ -97,21 +101,14 @@ const MOBILE_TAB_KEY = 'mobile';
 
 const ReportListView = () => {
   const filters = useFilterState();
+  const queryClient = useQueryClient();
+  const { permission } = useModulePermission(AriesModule.Reports);
   const virtuoso = useRef<TableVirtuosoHandle>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [topReached, setTopReached] = useState(true);
   const [tab, setTab] = useState(ALL_TAB_KEY);
 
-  const queryParams = useMemo(
-    () => ({
-      customerId: filters.customerId,
-      search: filters.search,
-      statusId: filters.statusId,
-      systemId: filters.systemId,
-      year: filters.year,
-    }),
-    [filters.customerId, filters.search, filters.statusId, filters.systemId, filters.year],
-  );
+  const queryParams = useMemo(() => toReportSearchRequest(filters), [filters]);
 
   const reportsQuery = useReportsSearch(queryParams);
   const mobileReportsQuery = useMobileReports();
@@ -138,10 +135,7 @@ const ReportListView = () => {
                   <Button
                     variant="outlined"
                     startIcon={<Refresh />}
-                    onClick={() => {
-                      reportsQuery.refetch();
-                      mobileReportsQuery.refetch();
-                    }}
+                    onClick={() => queryClient.invalidateQueries({ queryKey: ReportQueryKeys.all })}
                     disabled={reportsQuery.isFetching || mobileReportsQuery.isFetching}
                   >
                     Aggiorna
@@ -194,6 +188,8 @@ const ReportListView = () => {
               </DataTableContainer>
             ) : (
               <>
+                {permission?.canTotals ? <ReportTotalsCards /> : null}
+
                 <ScrollToTopButton
                   onClick={() =>
                     virtuoso.current?.scrollToIndex({

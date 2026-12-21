@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Chip, Stack, TableCell } from '@mui/material';
+import { useQueryClient } from '@tanstack/react-query';
 import { TableComponents, TableVirtuoso, TableVirtuosoHandle } from 'react-virtuoso';
 import SupplierInvoiceTabs from './components/SupplierInvoiceTabs';
 import PageContainer from '~/components/Layout/PageContainer';
@@ -11,16 +12,19 @@ import ScrollToTopButton from '~/components/Table/ScrollToTopButton';
 import { MainLabel, SecondaryLabel } from '~/components/Table/TableLabels';
 import SplitLayout from '~/components/Layout/SplitLayout';
 import SplitMain from '~/components/Layout/SplitMain';
-import { useSupplierInvoicesSearch } from '~/proxies/aries-proxy/supplier-invoices';
-import { SupplierInvoice, SUPPLIER_INVOICE_OPEN_STATUS_IDS } from '~/types/aries-proxy/supplier-invoices';
+import { SupplierInvoiceQueryKeys, useSupplierInvoicesSearch } from '~/proxies/aries-proxy/supplier-invoices';
+import { useModulePermission } from '~/proxies/aries-proxy/users';
+import { SupplierInvoice } from '~/types/aries-proxy/supplier-invoices';
+import { AriesModule } from '~/types/aries-proxy/users';
 import { getStringDateByUnixtimestamp } from '~/utils/datetime-utils';
 import { formatMoney } from '~/utils/money';
 import SdICoopHealthBanner from '~/views/invoices/components/SdICoopHealthBanner';
 import SupplierInvoiceBar from './components/SupplierInvoiceBar';
+import SupplierInvoiceTotalsCards from './components/SupplierInvoiceTotalsCards';
 import SupplierInvoiceAside from './components/SupplierInvoiceAside';
 import SupplierInvoiceTableHeading from './components/SupplierInvoiceTableHeading';
 import SupplierInvoiceTableRow from './components/SupplierInvoiceTableRow';
-import { useFilterState, useIsSidebarOpen } from './state';
+import { toSupplierInvoiceSearchRequest, useFilterState, useIsSidebarOpen } from './state';
 
 const SupplierInvoiceTableComponents: TableComponents<SupplierInvoice> = {
   Table: DataTable,
@@ -70,6 +74,8 @@ const SupplierInvoiceTableRowContent: React.FC<{ invoice: SupplierInvoice }> = (
 
 const SupplierInvoiceListView = () => {
   const filters = useFilterState();
+  const queryClient = useQueryClient();
+  const { permission } = useModulePermission(AriesModule.SupplierInvoices);
   const isSidebarOpen = useIsSidebarOpen();
   const virtuoso = useRef<TableVirtuosoHandle>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -77,15 +83,10 @@ const SupplierInvoiceListView = () => {
 
   const queryParams = useMemo(
     () => ({
-      search: filters.search,
-      year: filters.year,
-      statusId: filters.statusId,
-      statusIds: filters.open ? SUPPLIER_INVOICE_OPEN_STATUS_IDS : undefined,
-      typeId: filters.typeId,
-      causalId: filters.causalId,
+      ...toSupplierInvoiceSearchRequest(filters),
       includes: 'supplier,status,type,causal,products,payment_condition,activity',
     }),
-    [filters.causalId, filters.search, filters.statusId, filters.open, filters.typeId, filters.year],
+    [filters],
   );
 
   const invoicesQuery = useSupplierInvoicesSearch(queryParams);
@@ -96,9 +97,14 @@ const SupplierInvoiceListView = () => {
       <SplitMain sidebarOpen={isSidebarOpen} ref={scrollerRef}>
         <PageContainer>
           <Stack spacing={3}>
-            <SupplierInvoiceTabs onRefresh={() => invoicesQuery.refetch()} refreshing={invoicesQuery.isFetching} />
+            <SupplierInvoiceTabs
+              onRefresh={() => queryClient.invalidateQueries({ queryKey: SupplierInvoiceQueryKeys.all })}
+              refreshing={invoicesQuery.isFetching}
+            />
 
             <SdICoopHealthBanner scope="received" />
+
+            {permission?.canTotals ? <SupplierInvoiceTotalsCards /> : null}
 
             <ScrollToTopButton
               onClick={() =>

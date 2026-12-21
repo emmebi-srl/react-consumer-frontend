@@ -11,6 +11,7 @@ import {
   QuoteRevisionCreate,
   QuoteRevisionUpdate,
   QuoteSearchRequest,
+  QuoteSearchTotals,
   QuoteUpdate,
   QuoteRevisionList,
   QuoteLotList,
@@ -34,6 +35,11 @@ export const getQuotes = (req: QuoteSearchRequest) => {
 
 export const getQuotesMetadata = (req: QuoteSearchRequest) => {
   return ariesServicesClient.get<SearchMetadata>('quote/metadata', { params: req });
+};
+
+/** Requires the totals permission of the module. */
+export const getQuotesTotals = (req: QuoteSearchRequest) => {
+  return ariesServicesClient.get<QuoteSearchTotals>('quote/totals', { params: req });
 };
 
 export const getQuoteById = (year: number, id: number, options?: { includes?: string }) => {

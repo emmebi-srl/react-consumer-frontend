@@ -1,11 +1,11 @@
 import Metadata from '~/components/Table/Metadata';
 import ReportFilters from './ReportFilters';
 import { useReportsMetadata } from '~/proxies/aries-proxy/reports';
-import { useFilterState } from '../state';
+import { toReportSearchRequest, useFilterState } from '../state';
 
 const ReportBar = () => {
   const filters = useFilterState();
-  const metadataQuery = useReportsMetadata(filters);
+  const metadataQuery = useReportsMetadata(toReportSearchRequest(filters));
 
   return (
     <>

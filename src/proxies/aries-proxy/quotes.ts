@@ -26,6 +26,7 @@ import {
   saveQuoteMarginSetting,
   getQuotes,
   getQuotesMetadata,
+  getQuotesTotals,
   updateQuote,
   updateQuoteItem,
   updateQuoteLot,
@@ -65,6 +66,7 @@ export const QuoteQueryKeys = {
   all: ['Quotes'] as const,
   search: (params: QuoteSearchRequest) => ['Quotes', 'search', params] as const,
   metadata: (params: QuoteSearchRequest) => ['Quotes', 'metadata', params] as const,
+  totals: (params: QuoteSearchRequest) => ['Quotes', 'totals', params] as const,
   byId: (year: number, id: number) => ['Quote', year, id] as const,
   statuses: ['QuoteStatuses'] as const,
   types: ['QuoteTypes'] as const,
@@ -125,6 +127,13 @@ export const useQuotesMetadata = (params: QuoteSearchRequest) => {
   return useQuery({
     queryKey: QuoteQueryKeys.metadata(params),
     queryFn: async () => (await getQuotesMetadata(params)).data,
+  });
+};
+
+export const useQuotesTotals = (params: QuoteSearchRequest) => {
+  return useQuery({
+    queryKey: QuoteQueryKeys.totals(params),
+    queryFn: async () => (await getQuotesTotals(params)).data,
   });
 };
 
