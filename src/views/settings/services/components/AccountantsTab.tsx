@@ -66,8 +66,8 @@ const emptyRow = (colSpan: number, text: string) => (
 );
 
 /**
- * Accountants that receive every new supplier invoice (inserted or imported, from the web app or Delphi) as a PDF with
- * the production costs. The PeriodicReportsService sends them every hour with the SMTP of the internal alerts.
+ * Accountants that receive the new supplier invoices (inserted or imported, from the web app or Delphi) as a PDF with
+ * the production costs; the ones without any production cost are not sent. The PeriodicReportsService sends them every hour with the SMTP of the internal alerts.
  */
 const AccountantsTab = () => {
   const modal = useModal();
@@ -130,7 +130,7 @@ const AccountantsTab = () => {
       <Card variant="outlined">
         <CardHeader
           title="Commercialisti"
-          subheader="Ricevono per email ogni nuova fattura fornitore, inserita o importata, con il dettaglio dei costi di produzione. L'invio parte entro un'ora, quando la fattura non viene modificata da 15 minuti."
+          subheader="Ricevono per email le nuove fatture fornitore, inserite o importate, con il dettaglio dei costi di produzione. Quelle senza alcun costo di produzione non vengono inviate. L'invio parte entro un'ora, quando la fattura non viene modificata da 15 minuti."
           slotProps={{ title: { variant: 'subtitle1', sx: { fontWeight: 700 } } }}
           action={
             <Button startIcon={<Add />} onClick={() => void edit()} disabled={mutateAccountant.isPending}>
