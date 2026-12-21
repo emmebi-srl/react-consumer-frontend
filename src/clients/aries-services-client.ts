@@ -21,8 +21,11 @@ ariesServicesClient.interceptors.request.use(
     if (tokenData) {
       req.headers.Authorization = `Bearer ${tokenData.access_token}`;
     }
-    // FormData (file uploads) must be sent as is: the camelCase -> snake_case mapping would empty it.
-    if (_isObject(req.data) && !(req.data instanceof FormData)) {
+    if (req.data instanceof FormData) {
+      // File uploads are sent as they are: with the default JSON content type axios would turn the FormData into JSON and
+      // lose the files. Without it the browser writes multipart/form-data with its boundary.
+      req.headers.delete('Content-Type');
+    } else if (_isObject(req.data)) {
       req.data = jsonObjToApiObj(req.data, ['nameValuePairs']);
     }
     return req;
