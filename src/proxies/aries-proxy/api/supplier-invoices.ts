@@ -24,6 +24,7 @@ import {
   SupplierInvoicePeriodicConfigurationSearchRequest,
   SupplierInvoicePeriodicConfigurationUpdateRequest,
   SupplierInvoiceSearchRequest,
+  SupplierInvoiceSearchTotals,
   SupplierInvoiceStatusList,
   SupplierInvoiceTypeList,
 } from '~/types/aries-proxy/supplier-invoices';
@@ -35,6 +36,11 @@ export const getSupplierInvoices = (req: SupplierInvoiceSearchRequest) => {
 
 export const getSupplierInvoicesMetadata = (req: SupplierInvoiceSearchRequest) => {
   return ariesServicesClient.get<SearchMetadata>('supplier-invoice/metadata', { params: req });
+};
+
+/** Requires the totals permission of the module. */
+export const getSupplierInvoicesTotals = (req: SupplierInvoiceSearchRequest) => {
+  return ariesServicesClient.get<SupplierInvoiceSearchTotals>('supplier-invoice/totals', { params: req });
 };
 
 export const getSupplierInvoiceById = (year: number, id: number, options?: { includes?: string }) => {

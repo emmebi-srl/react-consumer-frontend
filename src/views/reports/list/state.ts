@@ -1,4 +1,5 @@
 import { createTableState } from '~/state/table';
+import { ReportSearchRequest } from '~/types/aries-proxy/reports';
 
 export interface ReportFilters {
   search: string;
@@ -7,6 +8,9 @@ export interface ReportFilters {
   customerId?: number;
   systemId?: number;
 }
+
+/** Search request of the list, metadata and totals. */
+export const toReportSearchRequest = (filters: ReportFilters): ReportSearchRequest => ({ ...filters });
 
 export const defaultValues: ReportFilters = {
   search: '',

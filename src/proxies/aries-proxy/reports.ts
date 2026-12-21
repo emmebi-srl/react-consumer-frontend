@@ -9,6 +9,7 @@ import {
   getReportPdf,
   getReports,
   getReportsMetadata,
+  getReportsTotals,
   getReportStatuses,
   updateReport,
 } from './api/reports';
@@ -19,6 +20,7 @@ export const ReportQueryKeys = {
   all: ['Reports'] as const,
   byId: (year: number, id: number) => ['Report', year, id] as const,
   metadata: (params: ReportSearchRequest) => ['Reports', 'metadata', params] as const,
+  totals: (params: ReportSearchRequest) => ['Reports', 'totals', params] as const,
   mobile: ['Reports', 'mobile'] as const,
   search: (params: ReportSearchRequest) => ['Reports', 'search', params] as const,
   statuses: ['ReportStatuses'] as const,
@@ -58,6 +60,13 @@ export const useReportsMetadata = (params: ReportSearchRequest) => {
   return useQuery({
     queryKey: ReportQueryKeys.metadata(params),
     queryFn: async () => (await getReportsMetadata(params)).data,
+  });
+};
+
+export const useReportsTotals = (params: ReportSearchRequest) => {
+  return useQuery({
+    queryKey: ReportQueryKeys.totals(params),
+    queryFn: async () => (await getReportsTotals(params)).data,
   });
 };
 

@@ -1,4 +1,3 @@
-import { SUPPLIER_INVOICE_OPEN_STATUS_IDS } from '~/types/aries-proxy/supplier-invoices';
 import { Box, MenuItem, TextField, useTheme } from '@mui/material';
 import CollapsibleFilters, { AdditionalFilters, PrimaryFilters } from '~/components/Filters/CollapsibleFilters';
 import InlineSearchFilter from '~/components/Filters/InlineSearchFilter';
@@ -9,7 +8,14 @@ import {
   useSupplierInvoiceStatuses,
   useSupplierInvoiceTypes,
 } from '~/proxies/aries-proxy/supplier-invoices';
-import { useDirtyState, useFilterState, useIsDirty, useResetFilters, useUpdateFilter } from '../state';
+import {
+  toSupplierInvoiceSearchRequest,
+  useDirtyState,
+  useFilterState,
+  useIsDirty,
+  useResetFilters,
+  useUpdateFilter,
+} from '../state';
 
 const SupplierInvoiceBar: React.FC = () => {
   const theme = useTheme();
@@ -23,14 +29,7 @@ const SupplierInvoiceBar: React.FC = () => {
   const { data: typeData } = useSupplierInvoiceTypes();
   const { data: causalData } = useSupplierInvoiceCausals();
 
-  const { data } = useSupplierInvoicesMetadata({
-    search: filters.search,
-    year: filters.year,
-    statusId: filters.statusId,
-    statusIds: filters.open ? SUPPLIER_INVOICE_OPEN_STATUS_IDS : undefined,
-    typeId: filters.typeId,
-    causalId: filters.causalId,
-  });
+  const { data } = useSupplierInvoicesMetadata(toSupplierInvoiceSearchRequest(filters));
 
   const filteredCount = data?.metadata.filteredCount ?? 0;
   const totalCount = data?.metadata.totalCount ?? 0;

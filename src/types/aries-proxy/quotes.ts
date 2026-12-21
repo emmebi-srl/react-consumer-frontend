@@ -549,3 +549,11 @@ export interface CustomerDocument {
 export interface CustomerDocumentList {
   documents: CustomerDocument[];
 }
+
+/** Totals of the quotes of a search, on their current revision. */
+export interface QuoteSearchTotals {
+  materialPrice: number;
+  materialCost: number;
+  workPrice: number;
+  workCost: number;
+}

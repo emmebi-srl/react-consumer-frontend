@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Button, Chip, Stack, TableCell } from '@mui/material';
+import { useQueryClient } from '@tanstack/react-query';
 import { TableComponents, TableVirtuoso, TableVirtuosoHandle } from 'react-virtuoso';
 import QuoteTabs from './components/QuoteTabs';
 import PageContainer from '~/components/Layout/PageContainer';
@@ -10,15 +11,18 @@ import DataTableBody from '~/components/Table/DataTableBody';
 import ScrollToTopButton from '~/components/Table/ScrollToTopButton';
 import { MainLabel, SecondaryLabel } from '~/components/Table/TableLabels';
 import QuoteStatusChip from '../components/QuoteStatusChip';
-import { useQuotesSearch } from '~/proxies/aries-proxy/quotes';
-import { Quote, QUOTE_OPEN_STATUS_IDS } from '~/types/aries-proxy/quotes';
+import { QuoteQueryKeys, useQuotesSearch } from '~/proxies/aries-proxy/quotes';
+import { useModulePermission } from '~/proxies/aries-proxy/users';
+import { Quote } from '~/types/aries-proxy/quotes';
 import SplitLayout from '~/components/Layout/SplitLayout';
 import SplitMain from '~/components/Layout/SplitMain';
+import { AriesModule } from '~/types/aries-proxy/users';
 import { RouteConfig } from '~/routes/routeConfig';
 import { Link as RouterLink } from 'react-router-dom';
 import QuoteTableHeading from './components/QuoteTableHeading';
 import QuoteBar from './components/QuoteBar';
-import { useFilterState } from './state';
+import QuoteTotalsCards from './components/QuoteTotalsCards';
+import { toQuoteSearchRequest, useFilterState } from './state';
 import QuoteTableRow from './components/QuoteTableRow';
 import QuoteAside from './components/QuoteAside';
 
@@ -82,20 +86,18 @@ const QuoteTableRowContent: React.FC<{ quote: Quote }> = ({ quote }) => {
 
 const QuoteListView = () => {
   const filters = useFilterState();
+  const queryClient = useQueryClient();
+  const { permission } = useModulePermission(AriesModule.Quotes);
   const virtuoso = useRef<TableVirtuosoHandle>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [topReached, setTopReached] = useState(true);
 
   const queryParams = useMemo(
     () => ({
-      search: filters.search,
-      year: filters.year,
-      statusId: filters.statusId,
-      statusIds: filters.open ? QUOTE_OPEN_STATUS_IDS : undefined,
-      typeId: filters.typeId,
+      ...toQuoteSearchRequest(filters),
       includes: 'revisions,revisions.customer,revisions.destination,status,type',
     }),
-    [filters.search, filters.year, filters.statusId, filters.open, filters.typeId],
+    [filters],
   );
 
   const quotesQuery = useQuotesSearch(queryParams);
@@ -106,7 +108,12 @@ const QuoteListView = () => {
       <SplitMain ref={scrollerRef}>
         <PageContainer>
           <Stack spacing={3}>
-            <QuoteTabs onRefresh={() => quotesQuery.refetch()} refreshing={quotesQuery.isFetching} />
+            <QuoteTabs
+              onRefresh={() => queryClient.invalidateQueries({ queryKey: QuoteQueryKeys.all })}
+              refreshing={quotesQuery.isFetching}
+            />
+
+            {permission?.canTotals ? <QuoteTotalsCards /> : null}
 
             <ScrollToTopButton
               onClick={() =>
