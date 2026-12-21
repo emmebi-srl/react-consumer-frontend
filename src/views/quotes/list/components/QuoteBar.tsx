@@ -1,20 +1,14 @@
-import { QUOTE_OPEN_STATUS_IDS } from '~/types/aries-proxy/quotes';
 import { Box, useTheme } from '@mui/material';
 import Metadata from '~/components/Table/Metadata';
 import { useQuotesMetadata } from '~/proxies/aries-proxy/quotes';
 import QuoteFilters from './QuoteFilters';
-import { useFilterState } from '../state';
+import { toQuoteSearchRequest, useFilterState } from '../state';
 
 const QuoteBar: React.FC = () => {
   const theme = useTheme();
   const filters = useFilterState();
 
-  const { data } = useQuotesMetadata({
-    search: filters.search,
-    year: filters.year,
-    statusId: filters.statusId,
-    statusIds: filters.open ? QUOTE_OPEN_STATUS_IDS : undefined,
-  });
+  const { data } = useQuotesMetadata(toQuoteSearchRequest(filters));
 
   const filteredCount = data?.metadata.filteredCount ?? 0;
   const totalCount = data?.metadata.totalCount ?? 0;

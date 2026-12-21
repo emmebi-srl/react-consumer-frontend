@@ -22,6 +22,7 @@ import {
   getSupplierInvoiceTypes,
   getSupplierInvoices,
   getSupplierInvoicesMetadata,
+  getSupplierInvoicesTotals,
   updateSupplierInvoicePeriodicConfiguration,
 } from './api/supplier-invoices';
 import {
@@ -41,6 +42,7 @@ export const SupplierInvoiceQueryKeys = {
   all: ['SupplierInvoices'] as const,
   search: (params: SupplierInvoiceSearchRequest) => ['SupplierInvoices', 'search', params] as const,
   metadata: (params: SupplierInvoiceSearchRequest) => ['SupplierInvoices', 'metadata', params] as const,
+  totals: (params: SupplierInvoiceSearchRequest) => ['SupplierInvoices', 'totals', params] as const,
   byId: (year: number, id: number) => ['SupplierInvoice', year, id] as const,
   lookups: ['SupplierInvoiceLookups'] as const,
   received: ['SupplierInvoices', 'received'] as const,
@@ -89,6 +91,13 @@ export const useSupplierInvoicesMetadata = (params: SupplierInvoiceSearchRequest
   return useQuery({
     queryKey: SupplierInvoiceQueryKeys.metadata(params),
     queryFn: async () => (await getSupplierInvoicesMetadata(params)).data,
+  });
+};
+
+export const useSupplierInvoicesTotals = (params: SupplierInvoiceSearchRequest) => {
+  return useQuery({
+    queryKey: SupplierInvoiceQueryKeys.totals(params),
+    queryFn: async () => (await getSupplierInvoicesTotals(params)).data,
   });
 };
 

@@ -5,6 +5,7 @@ import {
   ReportMobileInterventionList,
   ReportSave,
   ReportSearchRequest,
+  ReportSearchTotals,
   ReportStatusList,
 } from '~/types/aries-proxy/reports';
 import { SearchMetadata } from '~/types/aries-proxy/shared';
@@ -19,6 +20,11 @@ export const getReports = (req: ReportSearchRequest) => {
 
 export const getReportsMetadata = (req: ReportSearchRequest) => {
   return ariesServicesClient.get<SearchMetadata>('report/new/metadata', { params: req });
+};
+
+/** Requires the totals permission of the module. */
+export const getReportsTotals = (req: ReportSearchRequest) => {
+  return ariesServicesClient.get<ReportSearchTotals>('report/new/totals', { params: req });
 };
 
 export const getMobileReports = () => {

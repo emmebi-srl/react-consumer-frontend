@@ -1,4 +1,5 @@
 import { createTableState } from '~/state/table';
+import { SUPPLIER_INVOICE_OPEN_STATUS_IDS, SupplierInvoiceSearchRequest } from '~/types/aries-proxy/supplier-invoices';
 
 export interface SupplierInvoiceFilters {
   search: string;
@@ -9,6 +10,15 @@ export interface SupplierInvoiceFilters {
   typeId?: number;
   causalId?: number;
 }
+
+/** Search request of the list, metadata and totals: the "Aperti" tab becomes the list of open statuses. */
+export const toSupplierInvoiceSearchRequest = ({
+  open,
+  ...filters
+}: SupplierInvoiceFilters): SupplierInvoiceSearchRequest => ({
+  ...filters,
+  statusIds: open ? SUPPLIER_INVOICE_OPEN_STATUS_IDS : undefined,
+});
 
 export const defaultValues: SupplierInvoiceFilters = {
   search: '',

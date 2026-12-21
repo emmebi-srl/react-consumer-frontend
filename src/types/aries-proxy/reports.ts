@@ -259,3 +259,13 @@ export interface ReportFromMobile {
   mobileYear: number;
   year?: number;
 }
+
+/** Totals of the reports of a search, without the cancelled ones. */
+export interface ReportSearchTotals {
+  totalPrice: number;
+  totalCost: number;
+  notInvoicedPrice: number;
+  notInvoicedCost: number;
+  invoicedPrice: number;
+  invoicedCost: number;
+}

@@ -428,3 +428,11 @@ export interface SupplierInvoiceProductionCostDecision {
   productCode: string;
   productionCostTypeId: number;
 }
+
+/** Totals of the supplier invoices of a search, with collection, stamp duty and transport costs. */
+export interface SupplierInvoiceSearchTotals {
+  count: number;
+  taxableAmount: number;
+  taxAmount: number;
+  totalAmount: number;
+}
