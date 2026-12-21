@@ -25,6 +25,7 @@ import ReportGroupTableRow from './components/ReportGroupTableRow';
 import ReportGroupTabs from './components/ReportGroupTabs';
 import ReportGroupTotalsCards from './components/ReportGroupTotalsCards';
 import { toReportGroupSearchRequest, useFilterState, useIsSidebarOpen } from './state';
+import { useOpenLinkedReportGroup } from './useOpenLinkedReportGroup';
 
 const ReportGroupTableComponents: TableComponents<ReportGroup> = {
   Table: DataTable,
@@ -92,6 +93,7 @@ const ReportGroupTableRowContent: React.FC<{ reportGroup: ReportGroup; showPrice
  * is edited and the reports are added or removed.
  */
 const ReportGroupListView = () => {
+  useOpenLinkedReportGroup();
   const filters = useFilterState();
   const isSidebarOpen = useIsSidebarOpen();
   const { permission } = useModulePermission(AriesModule.ReportGroups);

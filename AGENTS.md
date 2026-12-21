@@ -403,3 +403,8 @@ Only opening the module is applied everywhere. The DDT and email pages read the 
 - Prices: the Listino card edits a row or adds a supplier/brand price list with `ProductPriceModal` (`PUT product/{code}/prices`; brand lists only have a price).
 - Catalogue-wide actions live in `ProductTabs`: "Stampa listino" (asks whether to exclude obsolete products, opens the PDF of `product/price-list/print`) and "Ricarico prezzi" (`products/price-charge`, `ProductPriceChargeView`: cost bands + options + zero-cost anomalies, double confirmation).
 - The "Listino" `%` column is computed client-side by `getPriceListEntryMargin`: the internal row follows the Ricarico/Sconto toggle, supplier rows always use the discount formula, brand rows have no cost.
+
+## Notes For The Dashboard Documents
+
+- The aside of "Andamento Documenti" shows for each document whether and when it was sent (`DocumentSentInfo`; `isSent` without `sentAt` = sent, date unknown) and, for the invoices, the last statement sent to the customer. The title links the detail (`documentLink.ts`), only for users who can open the module; jobs have no detail page yet: add them there when they do.
+- Report groups have no detail page: link them with `buildReportGroupLink` (`report-groups?year=&id=`), which opens the aside of the list.

@@ -72,6 +72,12 @@ export interface DashboardAsideItem {
   statusName?: string;
   isOpen: boolean;
   amount?: number;
+  /** Whether the document was sent to the customer (documents of the month only). */
+  isSent?: boolean | null;
+  /** Last time it was sent; null when not sent or sent without a known date (e.g. by hand). */
+  sentAt?: number | null;
+  /** Invoices only: last statement ("estratto conto") sent to the customer. */
+  lastStatementSentAt?: number | null;
 }
 
 export interface DashboardTimelineItem {
