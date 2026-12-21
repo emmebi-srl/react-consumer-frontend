@@ -2,7 +2,7 @@ import { format } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { Link as RouterLink } from 'react-router-dom';
 import { PictureAsPdf } from '@mui/icons-material';
-import { Alert, Box, Button, Chip, CircularProgress, Divider, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, Divider, Link, Stack, Typography } from '@mui/material';
 import { AsideSummaryView } from '~/components/Layout/SplitAside/AsideSummaryView';
 import { AsideContentView } from '~/components/Layout/SplitAside/AsideContentView';
 import PdfPreviewModal from '~/components/Modals/PdfPreviewModal';
@@ -12,12 +12,15 @@ import { useInvoicePdf } from '~/proxies/aries-proxy/invoices';
 import { useQuotePdf } from '~/proxies/aries-proxy/quotes';
 import { useReportGroupPdf } from '~/proxies/aries-proxy/report-groups';
 import { useReportPdf } from '~/proxies/aries-proxy/reports';
+import { useModulePermission } from '~/proxies/aries-proxy/users';
 import { RouteConfig } from '~/routes/routeConfig';
 import { DashboardAsideItem, DashboardAsideSection } from '~/types/aries-proxy/dashboard';
 import { getDateByUnixtimestamp } from '~/utils/datetime-utils';
 import { formatMoney, newMoney } from '~/utils/money';
 import useSnackbar from '~/hooks/useSnackbar';
+import { getDocumentDetail } from '../documentLink';
 import { SelectedMonthlyStats } from '../state';
+import DocumentSentInfo from './DocumentSentInfo';
 
 interface MonthlyStatsAsideContentProps {
   item: SelectedMonthlyStats;
@@ -34,6 +37,9 @@ const getCounterpartLink = (item: DashboardAsideItem) => {
 const ItemRow: React.FC<{ item: DashboardAsideItem; sectionKey: string }> = ({ item, sectionKey }) => {
   const date = getDateByUnixtimestamp({ unixTimestamp: item.date });
   const counterpartLink = getCounterpartLink(item);
+  const documentDetail = getDocumentDetail(sectionKey);
+  const { permission } = useModulePermission(documentDetail?.moduleId ?? 0);
+  const documentLink = permission?.isEnabled ? documentDetail?.buildLink(item) : undefined;
   const modal = useModal();
   const snackbar = useSnackbar();
   const quotePdf = useQuotePdf();
@@ -120,7 +126,14 @@ const ItemRow: React.FC<{ item: DashboardAsideItem; sectionKey: string }> = ({ i
               fontWeight: item.counterpartName ? undefined : 600,
             }}
           >
-            {`${item.title} del ${format(date, 'dd/MM/yyyy')}`}
+            {documentLink ? (
+              <Link component={RouterLink} to={documentLink} title="Apri il dettaglio">
+                {item.title}
+              </Link>
+            ) : (
+              item.title
+            )}
+            {` del ${format(date, 'dd/MM/yyyy')}`}
           </Typography>
           {item.subtitle ? (
             <Typography
@@ -137,6 +150,12 @@ const ItemRow: React.FC<{ item: DashboardAsideItem; sectionKey: string }> = ({ i
               {item.subtitle}
             </Typography>
           ) : null}
+          <DocumentSentInfo
+            feminine={sectionKey === 'invoices' || sectionKey === 'jobs'}
+            isSent={item.isSent}
+            sentAt={item.sentAt}
+            lastStatementSentAt={item.lastStatementSentAt}
+          />
         </Box>
         <Stack
           spacing={0.75}
