@@ -1,17 +1,9 @@
 import React, { PropsWithChildren } from 'react';
-import { CssBaseline } from '@mui/material';
-import { ThemeProvider, createTheme } from '@mui/material';
-import ComponentsOverride from './overrides';
-import palette from './palette';
+import { CssBaseline, ThemeProvider } from '@mui/material';
+import { createAppTheme } from './createAppTheme';
 
 const ThemeConfig: React.FC<PropsWithChildren> = ({ children }) => {
-  const theme = createTheme({
-    palette,
-    typography: {
-      fontSize: 12,
-    },
-  });
-  theme.components = ComponentsOverride(theme);
+  const theme = createAppTheme();
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
