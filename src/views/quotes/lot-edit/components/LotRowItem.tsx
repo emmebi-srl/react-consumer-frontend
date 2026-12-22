@@ -30,7 +30,7 @@ import { buildProductDetailLink } from '~/views/products/productHelpers';
 import DecimalField from '../../components/DecimalField';
 import { formatEuro, formatQuoteDate } from '../../components/quoteFormat';
 import { computeRow, getRowWarnings } from '../../quoteCalculations';
-import { LotRow, toRowAmounts } from '../lotEditorState';
+import { descriptionHtml, LotRow, toRowAmounts } from '../lotEditorState';
 import ProductThumbnail from './ProductThumbnail';
 
 export const LOT_TABLE_COLUMNS = 12;
@@ -52,6 +52,8 @@ interface Props {
   dropPosition: DropPosition | null;
   onChange: (key: string, patch: Partial<LotRow>) => void;
   onToggleExpand: (key: string) => void;
+  /** Opens the description editor (double click, Enter, row menu). */
+  onEditDescription: (key: string) => void;
   onOpenMenu: (key: string, anchor: HTMLElement | { top: number; left: number }) => void;
   onHandlePointerDown: (key: string) => void;
   onDragStart: (index: number, event: React.DragEvent) => void;
@@ -84,6 +86,7 @@ const LotRowItem: React.FC<Props> = ({
   dropPosition,
   onChange,
   onToggleExpand,
+  onEditDescription,
   onOpenMenu,
   onHandlePointerDown,
   onDragStart,
@@ -219,18 +222,44 @@ const LotRowItem: React.FC<Props> = ({
           )}
         </TableCell>
         <TableCell sx={{ ...cellSx, minWidth: 260 }}>
-          <TextField
-            fullWidth
-            multiline
-            minRows={1}
-            maxRows={8}
-            size="small"
-            placeholder={isNote ? 'Testo della nota' : 'Descrizione'}
-            value={row.description}
-            disabled={readOnly}
-            onChange={(event) => set({ description: event.target.value })}
-            slotProps={{ htmlInput: { 'aria-label': `Descrizione riga ${index + 1}` } }}
-          />
+          <Box
+            role={readOnly ? undefined : 'button'}
+            tabIndex={readOnly ? undefined : 0}
+            aria-label={readOnly ? undefined : `Descrizione riga ${index + 1}, doppio clic per modificare`}
+            title={readOnly ? undefined : 'Doppio clic per modificare'}
+            onDoubleClick={readOnly ? undefined : () => onEditDescription(row.key)}
+            onKeyDown={(event) => {
+              if (readOnly || event.key !== 'Enter') return;
+              event.preventDefault();
+              onEditDescription(row.key);
+            }}
+            sx={{
+              px: 1.5,
+              py: 1,
+              minHeight: 40,
+              maxHeight: 176,
+              overflowY: 'auto',
+              border: 1,
+              borderColor: 'divider',
+              borderRadius: 1,
+              typography: 'body2',
+              lineHeight: 1.5,
+              overflowWrap: 'anywhere',
+              userSelect: 'text',
+              cursor: readOnly ? 'default' : 'pointer',
+              bgcolor: readOnly ? undefined : 'background.paper',
+              '&:hover': readOnly ? undefined : { borderColor: 'text.primary' },
+              '&:focus-visible': { outline: 2, outlineColor: 'primary.main', outlineOffset: -1 },
+            }}
+          >
+            {row.description.trim() ? (
+              <Box component="span" dangerouslySetInnerHTML={{ __html: descriptionHtml(row) }} />
+            ) : (
+              <Box component="span" sx={{ color: 'text.disabled' }}>
+                {isNote ? 'Nota vuota' : 'Senza descrizione'}
+              </Box>
+            )}
+          </Box>
         </TableCell>
         {isNote ? (
           <TableCell colSpan={6} sx={cellSx} />

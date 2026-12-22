@@ -10,6 +10,7 @@ import {
 } from '~/types/aries-proxy/quotes';
 import { VatType } from '~/types/aries-proxy/invoices';
 import { decodeRtf, encodeRtfText } from '~/utils/rtf-utils';
+import { rtfToHtml } from '~/utils/rtf-utils/rtf-html';
 import { QuoteRowAmounts } from '../quoteCalculations';
 
 /** A row as edited: numbers stay strings while typing (Italian decimal comma accepted). */
@@ -291,10 +292,22 @@ export const duplicateRow = (row: LotRow): LotRow => ({
   insertedByUser: null,
 });
 
-const descriptionRtf = (row: LotRow) => {
+/** RTF sent for the description: the loaded one while its text is unchanged, so the Delphi formatting stays. */
+export const descriptionRtf = (row: LotRow) => {
   if (row.originalDescriptionRtf !== null && row.originalDescriptionText === row.description)
     return row.originalDescriptionRtf;
   return row.description ? encodeRtfText(row.description) : '';
+};
+
+/** HTML of the description, as shown in the rows and opened in the editor. */
+export const descriptionHtml = (row: LotRow) => rtfToHtml(descriptionRtf(row));
+
+/** Row fields for a description written in the editor. */
+export const descriptionPatch = (
+  rtf: string,
+): Pick<LotRow, 'description' | 'originalDescriptionRtf' | 'originalDescriptionText'> => {
+  const text = decodeRtf(rtf);
+  return { description: text, originalDescriptionRtf: rtf || null, originalDescriptionText: text };
 };
 
 export const toItemRequest = (row: LotRow): QuoteItemCreate => {
