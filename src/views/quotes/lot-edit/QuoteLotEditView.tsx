@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { BookmarkAdd, DynamicFeed, FolderShared, Undo } from '@mui/icons-material';
 import { Alert, Box, Button, Chip, CircularProgress, Paper, Stack, Tooltip, Typography } from '@mui/material';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import DetailPageHeader from '~/components/Layout/DetailPageHeader';
 import PageContainer from '~/components/Layout/PageContainer';
@@ -23,6 +24,7 @@ import {
   useSaveQuoteMarginSetting,
   useUpdateQuoteLot,
 } from '~/proxies/aries-proxy/quotes';
+import { useAddProductNote, useUpdateProductNote } from '~/proxies/aries-proxy/products';
 import { SalesRole, useHasAnyRole, useIsAriesAdmin } from '~/proxies/aries-proxy/users';
 import { RouteConfig } from '~/routes/routeConfig';
 import { Note } from '~/types/aries-proxy/notes';
@@ -95,6 +97,9 @@ const EMPTY_STATE: LotEditorState = {
   rows: [],
 };
 
+/** articolo_nota.descrizione of the extended description (Delphi TProductNote.NOTE_GENERAL). */
+const PRODUCT_DESCRIPTION_NOTE = 'GENERALE';
+
 /** Rows that conditions and bulk operations change: products and notes with amount, not locked. */
 const isEditableAmountRow = (row: LotRow) => row.type !== QuoteItemType.Note && !row.locked;
 
@@ -133,6 +138,9 @@ const QuoteLotEditView = () => {
   const replaceItems = useReplaceQuoteItems();
   const saveMarginSetting = useSaveQuoteMarginSetting();
   const createNextRevision = useCreateNextQuoteRevision();
+  const addProductNote = useAddProductNote();
+  const updateProductNote = useUpdateProductNote();
+  const queryClient = useQueryClient();
   const { isAdmin } = useIsAriesAdmin();
   const { allowed: canEditCosts } = useHasAnyRole([SalesRole.Senior, SalesRole.Manager]);
   const { allowed: canEditSubscription } = useHasAnyRole([SalesRole.Manager]);
@@ -239,6 +247,8 @@ const QuoteLotEditView = () => {
   );
 
   const totals = useMemo(() => computeLotTotals(state.rows.map(toRowAmounts)), [state.rows]);
+  const infosRef = useRef(infos);
+  infosRef.current = infos;
   const absorption = useMemo(() => computeAbsorption(state.rows, infos), [state.rows, infos]);
 
   /* ---------- Row actions ---------- */
@@ -298,8 +308,8 @@ const QuoteLotEditView = () => {
         dispatch({ type: 'replaceRow', key, row: replaceProduct(row, context, info, price) });
         return true;
       },
-      insertNote: (index, withAmount) => {
-        const row = newNoteRow(rowContext(), withAmount);
+      insertNote: (index, withAmount, patch) => {
+        const row = { ...newNoteRow(rowContext(), withAmount), ...patch };
         dispatch({ type: 'insertRows', index, rows: [row] });
         return row.key;
       },
@@ -353,6 +363,23 @@ const QuoteLotEditView = () => {
           { autoClose: 6000 },
         );
       },
+      saveProductDescription: async (productCode, rtf) => {
+        const data = { description: PRODUCT_DESCRIPTION_NOTE, note: rtf };
+        const hasNote = !!infosRef.current.get(productCode)?.extendedDescription;
+        const update = () =>
+          updateProductNote.mutateAsync({ productCode, description: PRODUCT_DESCRIPTION_NOTE, data });
+        const add = () => addProductNote.mutateAsync({ productCode, data });
+        try {
+          // An empty note is not reported by the product infos: if adding fails, the note is there, so update it.
+          await (hasNote ? update() : add().catch(update));
+          await queryClient.invalidateQueries({ queryKey: ['QuoteProductInfos'] });
+          snackbar.success(`Descrizione estesa dell'articolo ${productCode} aggiornata`);
+          return true;
+        } catch (error) {
+          snackbar.error(getApiErrorMessage(error, `Non è stato possibile aggiornare l'articolo ${productCode}.`));
+          return false;
+        }
+      },
       move: (from, to) => dispatch({ type: 'moveRow', from, to }),
       setAllMounted: (mounted) =>
         dispatch({
@@ -360,7 +387,7 @@ const QuoteLotEditView = () => {
           map: (row) => (row.type === QuoteItemType.Note ? row : { ...row, mounted }),
         }),
     }),
-    [priceContext, readProductInfo, rowContext, snackbar],
+    [priceContext, readProductInfo, rowContext, snackbar, addProductNote, updateProductNote, queryClient],
   );
 
   /* ---------- Conditions applied to existing rows ---------- */

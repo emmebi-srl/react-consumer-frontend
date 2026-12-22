@@ -6,6 +6,7 @@ import {
   CheckCircleOutlined,
   ContentCopy,
   DeleteOutlined,
+  EditNote,
   FindReplace,
   LibraryBooks,
   NoteAdd,
@@ -39,7 +40,9 @@ import { Note } from '~/types/aries-proxy/notes';
 import { Product } from '~/types/aries-proxy/products';
 import { QuoteItemType, QuoteProductInfo } from '~/types/aries-proxy/quotes';
 import { buildProductDetailLink } from '~/views/products/productHelpers';
-import { LotRow } from '../lotEditorState';
+import { decodeRtf } from '~/utils/rtf-utils';
+import { descriptionHtml, descriptionPatch, descriptionRtf, LotRow } from '../lotEditorState';
+import DescriptionEditorDialog, { DescriptionEditorResult } from './DescriptionEditorDialog';
 import LotRowItem, { DropPosition, LOT_TABLE_COLUMNS } from './LotRowItem';
 import NotePickerDialog from './NotePickerDialog';
 import ProductPickerDialog from './ProductPickerDialog';
@@ -52,7 +55,9 @@ export interface LotRowActions {
   insertProduct: (index: number, product: Product) => Promise<boolean>;
   replaceProduct: (key: string, product: Product) => Promise<boolean>;
   /** Returns the key of the new row, to focus it. */
-  insertNote: (index: number, withAmount: boolean) => string;
+  insertNote: (index: number, withAmount: boolean, patch?: Partial<LotRow>) => string;
+  /** Writes the text as the 'GENERALE' note of the product; false when it failed (the error is shown). */
+  saveProductDescription: (productCode: string, rtf: string) => Promise<boolean>;
   insertStandardNote: (index: number, note: Note) => string;
   reloadPrice: (key: string) => void;
   duplicate: (key: string) => void;
@@ -74,6 +79,7 @@ interface MenuAnchor {
   position?: { top: number; left: number };
 }
 type Picker = { kind: 'insert'; index: number } | { kind: 'replace'; key: string } | null;
+type DescriptionEditor = { kind: 'row'; key: string } | { kind: 'new'; index: number; withAmount: boolean } | null;
 
 const headCell = { px: 0.75, py: 1, whiteSpace: 'nowrap', fontWeight: 600 } as const;
 
@@ -93,18 +99,35 @@ const LotRowsTable: React.FC<Props> = ({ rows, infos, readOnly, actions }) => {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [drop, setDrop] = useState<{ index: number; position: DropPosition } | null>(null);
   const [focusKey, setFocusKey] = useState<string | null>(null);
+  const [editor, setEditor] = useState<DescriptionEditor>(null);
   const addFieldRef = useRef<HTMLInputElement>(null);
 
-  // Focus the description of a row just added (notes are written right away).
+  // Bring a row just added into view.
   useEffect(() => {
     if (!focusKey) return;
-    const field = document.querySelector<HTMLTextAreaElement>(`tr[data-row-key="${focusKey}"] textarea`);
-    if (field) {
-      field.focus();
-      field.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    }
+    document
+      .querySelector<HTMLElement>(`tr[data-row-key="${focusKey}"]`)
+      ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     setFocusKey(null);
   }, [focusKey, rows]);
+
+  const openDescription = useCallback((key: string) => setEditor({ kind: 'row', key }), []);
+  const editorRow = editor?.kind === 'row' ? rows.find((row) => row.key === editor.key) : undefined;
+
+  const saveDescription = async (result: DescriptionEditorResult) => {
+    if (!editor) return;
+    const noteId = result.note ? { noteId: result.note.id } : {};
+    if (editor.kind === 'new') {
+      // Like Delphi, an empty note is not added.
+      if (!result.rtf || !decodeRtf(result.rtf).trim()) return;
+      setFocusKey(actions.insertNote(editor.index, editor.withAmount, { ...descriptionPatch(result.rtf), ...noteId }));
+      return;
+    }
+    if (!editorRow) return;
+    if (result.rtf !== null) actions.change(editorRow.key, { ...descriptionPatch(result.rtf), ...noteId });
+    if (result.saveToProduct)
+      await actions.saveProductDescription(editorRow.articleId, result.rtf ?? descriptionRtf(editorRow));
+  };
 
   useEffect(() => {
     if (!armedKey) return;
@@ -293,6 +316,7 @@ const LotRowsTable: React.FC<Props> = ({ rows, infos, readOnly, actions }) => {
                   dropPosition={drop?.index === index && dragIndex !== null ? drop.position : null}
                   onChange={actions.change}
                   onToggleExpand={toggleExpand}
+                  onEditDescription={openDescription}
                   onOpenMenu={openMenu}
                   onHandlePointerDown={setArmedKey}
                   onDragStart={handleDragStart}
@@ -322,10 +346,16 @@ const LotRowsTable: React.FC<Props> = ({ rows, infos, readOnly, actions }) => {
             <Button startIcon={<AddBox />} onClick={() => setQuickProductIndex(rows.length)}>
               Articolo veloce
             </Button>
-            <Button startIcon={<NoteAdd />} onClick={() => setFocusKey(actions.insertNote(rows.length, false))}>
+            <Button
+              startIcon={<NoteAdd />}
+              onClick={() => setEditor({ kind: 'new', index: rows.length, withAmount: false })}
+            >
               Nota
             </Button>
-            <Button startIcon={<PostAdd />} onClick={() => setFocusKey(actions.insertNote(rows.length, true))}>
+            <Button
+              startIcon={<PostAdd />}
+              onClick={() => setEditor({ kind: 'new', index: rows.length, withAmount: true })}
+            >
               Nota con importo
             </Button>
             <Button startIcon={<LibraryBooks />} onClick={() => setNotePickerIndex(rows.length)}>
@@ -345,6 +375,13 @@ const LotRowsTable: React.FC<Props> = ({ rows, infos, readOnly, actions }) => {
       >
         {menuRow ? (
           [
+            <MenuItem key="edit-description" onClick={runAndClose(() => openDescription(menuRow.key))}>
+              <ListItemIcon>
+                <EditNote fontSize="small" />
+              </ListItemIcon>
+              <ListItemText primary="Modifica descrizione" secondary="Anche con doppio clic sul testo" />
+            </MenuItem>,
+            <Divider key="divider-0" />,
             <MenuItem
               key="insert-above"
               onClick={runAndClose(() => setPicker({ kind: 'insert', index: menuRowIndex }))}
@@ -371,7 +408,7 @@ const LotRowsTable: React.FC<Props> = ({ rows, infos, readOnly, actions }) => {
             </MenuItem>,
             <MenuItem
               key="note-below"
-              onClick={runAndClose(() => setFocusKey(actions.insertNote(menuRowIndex + 1, false)))}
+              onClick={runAndClose(() => setEditor({ kind: 'new', index: menuRowIndex + 1, withAmount: false }))}
             >
               <ListItemIcon>
                 <NoteAdd fontSize="small" />
@@ -380,7 +417,7 @@ const LotRowsTable: React.FC<Props> = ({ rows, infos, readOnly, actions }) => {
             </MenuItem>,
             <MenuItem
               key="amount-note-below"
-              onClick={runAndClose(() => setFocusKey(actions.insertNote(menuRowIndex + 1, true)))}
+              onClick={runAndClose(() => setEditor({ kind: 'new', index: menuRowIndex + 1, withAmount: true }))}
             >
               <ListItemIcon>
                 <PostAdd fontSize="small" />
@@ -526,6 +563,25 @@ const LotRowsTable: React.FC<Props> = ({ rows, infos, readOnly, actions }) => {
         <QuickProductDialog
           onCreated={(product) => actions.insertProduct(quickProductIndex, product)}
           onClose={() => setQuickProductIndex(null)}
+        />
+      ) : null}
+      {editor && (editor.kind === 'new' || editorRow) ? (
+        <DescriptionEditorDialog
+          title={
+            editor.kind === 'new'
+              ? editor.withAmount
+                ? 'Nuova nota con importo'
+                : 'Nuova nota'
+              : `Descrizione riga ${rows.findIndex((row) => row.key === editor.key) + 1}${
+                  editorRow?.type === QuoteItemType.Product ? ` · ${editorRow.articleId}` : ''
+                }`
+          }
+          initialHtml={editorRow ? descriptionHtml(editorRow) : ''}
+          productCode={editorRow?.type === QuoteItemType.Product ? editorRow.articleId : undefined}
+          allowStandardText={editorRow?.type !== QuoteItemType.Product}
+          confirmLabel={editor.kind === 'new' ? 'Inserisci nota' : 'Applica'}
+          onSave={saveDescription}
+          onClose={() => setEditor(null)}
         />
       ) : null}
       <NotePickerDialog
