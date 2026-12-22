@@ -1,5 +1,5 @@
 import { ReactNode, useMemo, useState } from 'react';
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, MouseEvent } from 'react';
 import {
   eachMonthOfInterval,
   endOfDay,
@@ -39,6 +39,8 @@ export interface TimelineSchedulerProps<TItem, TType extends string> {
   initialVisibleTypes?: TType[];
   items: TItem[];
   maxHeight?: number | string;
+  /** Right click on a card, e.g. to open a context menu. */
+  onItemContextMenu?: (event: MouseEvent<HTMLElement>, item: TItem) => void;
   renderColumnSummary?: (params: TimelineSchedulerColumnSummaryParams<TItem, TType>) => ReactNode;
   renderItem: (params: TimelineSchedulerRenderItemParams<TItem, TType>) => ReactNode;
   showTypeFilters?: boolean;
@@ -72,6 +74,7 @@ const TimelineScheduler = <TItem, TType extends string>({
   initialVisibleTypes,
   items,
   maxHeight = 560,
+  onItemContextMenu,
   renderColumnSummary,
   renderItem,
   showTypeFilters = true,
@@ -385,6 +388,7 @@ const TimelineScheduler = <TItem, TType extends string>({
                     monthNodes.map((node) => (
                       <Box
                         key={`${node.type}-${getItemKey(node.item)}`}
+                        onContextMenu={onItemContextMenu ? (event) => onItemContextMenu(event, node.item) : undefined}
                         sx={{
                           bgcolor: node.isOpen ? alpha(node.color, 0.08) : alpha('#ECEFF1', 0.72),
                           border: 1,

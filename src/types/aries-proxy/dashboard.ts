@@ -95,7 +95,20 @@ export interface DashboardTimelineItem {
   urgencyLabel?: string;
   isOpen: boolean;
   amount?: number;
+  /** rif_applicazioni of stato_promemoria_cliente. */
+  reminderStatus?: DeadlineReminderStatus | null;
+  /** Materials: product, per-product id of one component of the group, how many share the deadline. */
+  productCode?: string | null;
+  position?: number | null;
+  quantity?: number | null;
+  /** Materials: months of validity of the product, to propose the new expiration. */
+  expirationMonths?: number | null;
+  /** SIM: months and usual amount of a top-up. */
+  monthDuration?: number | null;
+  renewalAmount?: number | null;
 }
+
+export type DeadlineReminderStatus = 'to_handle' | 'to_send' | 'sent' | 'completed' | 'canceled';
 
 export interface DashboardMonthlyStat {
   year: number;
