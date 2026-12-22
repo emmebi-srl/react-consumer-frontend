@@ -3,6 +3,8 @@ import { QuoteItem, QuoteProductInfo } from '~/types/aries-proxy/quotes';
 import { encodeRtfText } from '~/utils/rtf-utils';
 import {
   allMounted,
+  descriptionHtml,
+  descriptionPatch,
   fromItem,
   LotEditorHistory,
   lotEditorReducer,
@@ -176,5 +178,29 @@ describe('helpers', () => {
     const a: LotEditorState = { header, rows: [fromItem(item())] };
     const b: LotEditorState = { header, rows: [fromItem(item())] };
     expect(snapshotOf(a)).toBe(snapshotOf(b));
+  });
+});
+
+describe('description editor', () => {
+  const delphiRtf = '{\\rtf1\\ansi{\\fonttbl{\\f0 Arial;}}\\f0\\fs18 Sensore \\b PIR\\b0  per interni\\par}';
+
+  it('shows the loaded RTF with its formatting and sends it back untouched', () => {
+    const row = fromItem(item({ shortDescription: delphiRtf }));
+    expect(descriptionHtml(row)).toContain('font-weight: bold;');
+    expect(descriptionHtml(row)).toContain('PIR');
+    expect(toItemRequest(row).shortDescription).toBe(delphiRtf);
+  });
+
+  it('takes the RTF written in the editor as the new original', () => {
+    const row = fromItem(item({ shortDescription: delphiRtf }));
+    const edited = { ...row, ...descriptionPatch('{\\rtf1\\ansi Nuovo \\i testo\\i0\\par}') };
+    expect(edited.description).toBe('Nuovo testo');
+    expect(toItemRequest(edited).shortDescription).toBe('{\\rtf1\\ansi Nuovo \\i testo\\i0\\par}');
+    expect(descriptionHtml(edited)).toContain('font-style: italic;');
+  });
+
+  it('escapes plain text descriptions', () => {
+    const row = fromItem(item({ shortDescription: 'A <b> & B' }));
+    expect(descriptionHtml(row)).not.toContain('<b>');
   });
 });
