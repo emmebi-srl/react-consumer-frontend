@@ -5,6 +5,7 @@ import AutorenewRoundedIcon from '@mui/icons-material/AutorenewRounded';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
+import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
 import SimCardOutlinedIcon from '@mui/icons-material/SimCardOutlined';
 import ViewTimelineRoundedIcon from '@mui/icons-material/ViewTimelineRounded';
 import {
@@ -14,6 +15,7 @@ import {
   CardContent,
   CircularProgress,
   FormControlLabel,
+  IconButton,
   Link,
   Stack,
   Switch,
@@ -36,6 +38,7 @@ import { DashboardTimelineItem } from '~/types/aries-proxy/dashboard';
 import { getDateByUnixtimestamp } from '~/utils/datetime-utils';
 import DeadlineTimelineColumnSummary from './DeadlineTimelineColumnSummary';
 import DeadlineTimelineSummary from './DeadlineTimelineSummary';
+import DeadlineItemMenu, { DeadlineItemMenuAnchor } from './deadline-actions/DeadlineItemMenu';
 
 type TimelineFilter = DashboardTimelineItem['type'];
 type DeadlineTimelineView = 'horizontal' | 'scheduler';
@@ -83,29 +86,57 @@ const urgencySxByLevel = {
 
 const capitalize = (value: string) => (value ? value.charAt(0).toUpperCase() + value.slice(1) : value);
 
-const renderDeadlineItemSummary = (item: DashboardTimelineItem) => {
+type OpenDeadlineMenu = (anchor: DeadlineItemMenuAnchor, item: DashboardTimelineItem) => void;
+
+const renderDeadlineMenuButton = (item: DashboardTimelineItem, openMenu: OpenDeadlineMenu) => (
+  <IconButton
+    aria-label="Azioni scadenza"
+    onClick={(event) => {
+      event.stopPropagation();
+      openMenu({ anchorEl: event.currentTarget }, item);
+    }}
+    size="small"
+    sx={{ flex: '0 0 auto', my: -0.5, mr: -0.75, p: 0.25 }}
+  >
+    <MoreVertRoundedIcon fontSize="small" />
+  </IconButton>
+);
+
+const renderDeadlineItemSummary = (item: DashboardTimelineItem, menuButton?: React.ReactNode) => {
   const customerLink = item.customerId
     ? RouteConfig.CustomerDetail.buildLink({ customerId: String(item.customerId) })
     : undefined;
 
+  const title = (
+    <Typography
+      sx={{
+        color: item.isOpen ? 'text.primary' : 'text.secondary',
+        display: '-webkit-box',
+        flex: '1 1 auto',
+        fontSize: 12,
+        fontWeight: 700,
+        lineHeight: 1.25,
+        overflow: 'hidden',
+        textDecoration: item.isOpen ? 'none' : 'line-through',
+        WebkitBoxOrient: 'vertical',
+        WebkitLineClamp: 2,
+      }}
+      variant="body1"
+    >
+      {item.title}
+    </Typography>
+  );
+
   return (
     <>
-      <Typography
-        sx={{
-          color: item.isOpen ? 'text.primary' : 'text.secondary',
-          display: '-webkit-box',
-          fontSize: 12,
-          fontWeight: 700,
-          lineHeight: 1.25,
-          overflow: 'hidden',
-          textDecoration: item.isOpen ? 'none' : 'line-through',
-          WebkitBoxOrient: 'vertical',
-          WebkitLineClamp: 2,
-        }}
-        variant="body1"
-      >
-        {item.title}
-      </Typography>
+      {menuButton ? (
+        <Box sx={{ alignItems: 'flex-start', display: 'flex', gap: 0.5 }}>
+          {title}
+          {menuButton}
+        </Box>
+      ) : (
+        title
+      )}
 
       {item.customerName ? (
         customerLink ? (
@@ -172,10 +203,10 @@ const renderDeadlineItemSummary = (item: DashboardTimelineItem) => {
   );
 };
 
-const renderDeadlineTimelineCardContent = ({
-  date,
-  item,
-}: TimelineRenderItemCardParams<DashboardTimelineItem, TimelineFilter>) => {
+const renderDeadlineTimelineCardContent = (
+  { date, item }: TimelineRenderItemCardParams<DashboardTimelineItem, TimelineFilter>,
+  openMenu: OpenDeadlineMenu,
+) => {
   const urgencyLevel = item.urgency === 1 || item.urgency === 2 ? item.urgency : 0;
   const urgencySx = urgencySxByLevel[urgencyLevel];
 
@@ -192,20 +223,23 @@ const renderDeadlineTimelineCardContent = ({
         <Typography sx={{ fontSize: 12, fontWeight: 700 }} variant="caption">
           {capitalize(format(date, 'dd MMM yyyy', { locale: it }))}
         </Typography>
-        {item.urgencyLabel ? (
-          <Box
-            sx={{
-              borderRadius: 999,
-              fontSize: 11,
-              fontWeight: 700,
-              px: 0.9,
-              py: 0.35,
-              ...urgencySx,
-            }}
-          >
-            {item.urgencyLabel}
-          </Box>
-        ) : null}
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+          {item.urgencyLabel ? (
+            <Box
+              sx={{
+                borderRadius: 999,
+                fontSize: 11,
+                fontWeight: 700,
+                px: 0.9,
+                py: 0.35,
+                ...urgencySx,
+              }}
+            >
+              {item.urgencyLabel}
+            </Box>
+          ) : null}
+          {renderDeadlineMenuButton(item, openMenu)}
+        </Stack>
       </Stack>
 
       {renderDeadlineItemSummary(item)}
@@ -213,15 +247,23 @@ const renderDeadlineTimelineCardContent = ({
   );
 };
 
-const renderDeadlineSchedulerItemContent = ({
-  item,
-}: TimelineSchedulerRenderItemParams<DashboardTimelineItem, TimelineFilter>) => {
-  return <>{renderDeadlineItemSummary(item)}</>;
+const renderDeadlineSchedulerItemContent = (
+  { item }: TimelineSchedulerRenderItemParams<DashboardTimelineItem, TimelineFilter>,
+  openMenu: OpenDeadlineMenu,
+) => {
+  return <>{renderDeadlineItemSummary(item, renderDeadlineMenuButton(item, openMenu))}</>;
 };
 
 const DeadlineTimelineCard: React.FC<Props> = ({ dateRange, isError, isLoading, items, onDateRangeChange }) => {
   const [timelineView, setTimelineView] = useState<DeadlineTimelineView>('horizontal');
   const [showOnlyPending, setShowOnlyPending] = useState(false);
+  const [menu, setMenu] = useState<{ anchor: DeadlineItemMenuAnchor; item: DashboardTimelineItem } | null>(null);
+
+  const openMenu: OpenDeadlineMenu = (anchor, item) => setMenu({ anchor, item });
+  const openContextMenu = (event: React.MouseEvent<HTMLElement>, item: DashboardTimelineItem) => {
+    event.preventDefault();
+    openMenu({ anchorPosition: { left: event.clientX, top: event.clientY } }, item);
+  };
 
   const filteredItems = useMemo(() => {
     if (!showOnlyPending) {
@@ -365,7 +407,8 @@ const DeadlineTimelineCard: React.FC<Props> = ({ dateRange, isError, isLoading, 
             getItemType={(item) => item.type}
             initialVisibleTypes={['periodic-check', 'expiring-ticket', 'expiring-material', 'expiring-system-sim']}
             items={filteredItems}
-            renderItemCard={renderDeadlineTimelineCardContent}
+            onItemContextMenu={openContextMenu}
+            renderItemCard={(params) => renderDeadlineTimelineCardContent(params, openMenu)}
             layout={{
               cardHeight: 170,
             }}
@@ -387,11 +430,13 @@ const DeadlineTimelineCard: React.FC<Props> = ({ dateRange, isError, isLoading, 
             renderColumnSummary={({ nodes }) => (
               <DeadlineTimelineColumnSummary nodes={nodes} typeOptions={timelineTypeOptions} />
             )}
-            renderItem={renderDeadlineSchedulerItemContent}
+            onItemContextMenu={openContextMenu}
+            renderItem={(params) => renderDeadlineSchedulerItemContent(params, openMenu)}
             typeOptions={timelineTypeOptions}
           />
         ) : null}
       </CardContent>
+      <DeadlineItemMenu anchor={menu?.anchor ?? null} item={menu?.item ?? null} onClose={() => setMenu(null)} />
     </Card>
   );
 };

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ChangeEvent, ReactNode } from 'react';
+import type { ChangeEvent, MouseEvent, ReactNode } from 'react';
 import { format, isAfter, isBefore, startOfDay } from 'date-fns';
 import { it } from 'date-fns/locale';
 import TodayOutlinedIcon from '@mui/icons-material/TodayOutlined';
@@ -49,6 +49,8 @@ export interface HorizontalTimelineProps<TItem, TType extends string> {
   initialVisibleTypes?: TType[];
   items: TItem[];
   layout?: TimelineLayoutOptions;
+  /** Right click on a card, e.g. to open a context menu. */
+  onItemContextMenu?: (event: MouseEvent<HTMLElement>, item: TItem) => void;
   renderItemCard: (params: TimelineRenderItemCardParams<TItem, TType>) => ReactNode;
   showTodayMarker?: boolean;
   showTypeFilters?: boolean;
@@ -94,6 +96,7 @@ const HorizontalTimeline = <TItem, TType extends string>({
   initialVisibleTypes,
   items,
   layout,
+  onItemContextMenu,
   renderItemCard,
   showTodayMarker = true,
   showTypeFilters = true,
@@ -215,6 +218,7 @@ const HorizontalTimeline = <TItem, TType extends string>({
 
   const renderCard = (node: Extract<TimelineNode<TItem, TType>, { kind: 'item' }>, isTop: boolean) => (
     <Box
+      onContextMenu={onItemContextMenu ? (event) => onItemContextMenu(event, node.item) : undefined}
       sx={{
         bgcolor: node.isOpen ? 'background.paper' : alpha('#ECEFF1', 0.72),
         border: 1,
