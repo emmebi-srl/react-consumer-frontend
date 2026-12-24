@@ -20,6 +20,7 @@ import { AriesModule } from '~/types/aries-proxy/users';
 import { getStringDateByUnixtimestamp } from '~/utils/datetime-utils';
 import { formatMoney } from '~/utils/money';
 import SdICoopHealthBanner from '~/views/invoices/components/SdICoopHealthBanner';
+import SupplierEInvoiceButton from '../components/SupplierEInvoiceButton';
 import SupplierInvoiceBar from './components/SupplierInvoiceBar';
 import SupplierInvoiceTotalsCards from './components/SupplierInvoiceTotalsCards';
 import SupplierInvoiceAside from './components/SupplierInvoiceAside';
@@ -66,6 +67,9 @@ const SupplierInvoiceTableRowContent: React.FC<{ invoice: SupplierInvoice }> = (
       <TableCell align="right">
         <MainLabel>{formatCurrency(invoice.totalAmount)}</MainLabel>
         <SecondaryLabel>{invoice.paymentCondition?.name ?? '-'}</SecondaryLabel>
+      </TableCell>
+      <TableCell align="center">
+        <SupplierEInvoiceButton invoice={invoice} />
       </TableCell>
     </>
   );

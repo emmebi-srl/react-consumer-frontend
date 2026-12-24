@@ -228,7 +228,7 @@ const SupplierInvoiceRowsCard = () => {
     <Card variant="outlined">
       <CardHeader title="Righe" slotProps={{ title: { variant: 'subtitle1' } }} />
       <CardContent sx={{ pt: 0 }}>
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ mb: 2, alignItems: { md: 'center' } }}>
+        <Stack direction="row" useFlexGap sx={{ gap: 1, mb: 2, flexWrap: 'wrap', alignItems: 'center' }}>
           <Autocomplete<Product>
             value={null}
             inputValue={searchText}
@@ -242,7 +242,7 @@ const SupplierInvoiceRowsCard = () => {
               if (reason === 'input') setSearchText(value);
             }}
             onChange={(_, value) => void addProduct(value)}
-            sx={{ flexGrow: 1 }}
+            sx={{ flex: '1 1 300px' }}
             renderInput={(params) => (
               <TextField
                 {...params}
