@@ -3,6 +3,7 @@ import { Chip, Stack, TableCell } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { TableComponents, TableVirtuoso, TableVirtuosoHandle } from 'react-virtuoso';
 import SupplierInvoiceTabs from './components/SupplierInvoiceTabs';
+import DelphiColorChip from '~/components/DataDisplay/DelphiColorChip';
 import PageContainer from '~/components/Layout/PageContainer';
 import DataTableContainer from '~/components/Table/DataTableContainer';
 import DataTable from '~/components/Table/DataTable';
@@ -53,12 +54,10 @@ const SupplierInvoiceTableRowContent: React.FC<{ invoice: SupplierInvoice }> = (
         <SecondaryLabel>{invoice.supplier?.vatNumber ?? invoice.supplier?.supplierCode ?? '-'}</SecondaryLabel>
       </TableCell>
       <TableCell>
-        <Chip size="small" label={invoice.status?.name ?? invoice.statusId} />
+        <DelphiColorChip label={invoice.status?.name ?? String(invoice.statusId)} delphiColor={invoice.status?.color} />
       </TableCell>
       <TableCell>
-        <SecondaryLabel>{invoice.type?.name ?? invoice.typeId}</SecondaryLabel>
-      </TableCell>
-      <TableCell>
+        <MainLabel>{invoice.type?.name ?? invoice.typeId}</MainLabel>
         <SecondaryLabel>{invoice.causal?.name ?? invoice.causalId}</SecondaryLabel>
       </TableCell>
       <TableCell align="center">

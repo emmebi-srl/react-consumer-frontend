@@ -150,8 +150,17 @@ export const importSupplierInvoiceDocument = (
 export const previewSupplierEInvoice = (data: SupplierInvoiceEInvoicePreviewRequest) =>
   ariesServicesClient.post<SupplierInvoiceEInvoicePreview>('supplier-invoice/e-invoice/preview', data);
 
-export const getReceivedSupplierEInvoices = () =>
-  ariesServicesClient.get<{ invoices: SupplierInvoiceReceived[] }>('supplier-invoice/e-invoice/received');
+/** Received and not imported yet; ignored = the ones hidden by the user. */
+export const getReceivedSupplierEInvoices = (ignored: boolean) =>
+  ariesServicesClient.get<{ invoices: SupplierInvoiceReceived[] }>('supplier-invoice/e-invoice/received', {
+    params: { ignored },
+  });
+
+/** Hides a received invoice from the ones to import, or shows it again. The file is kept on the server. */
+export const setReceivedSupplierEInvoiceIgnored = (id: string, ignored: boolean) => {
+  const path = `supplier-invoice/e-invoice/received/${id}/ignored`;
+  return ignored ? ariesServicesClient.put(path) : ariesServicesClient.delete(path);
+};
 
 export const createSupplierForInvoice = (data: SupplierInvoiceNewSupplier) =>
   ariesServicesClient.post<{ id: number }>('supplier-invoice/supplier', data);

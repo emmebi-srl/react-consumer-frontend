@@ -20,10 +20,17 @@ export const toSupplierInvoiceSearchRequest = ({
   statusIds: open ? SUPPLIER_INVOICE_OPEN_STATUS_IDS : undefined,
 });
 
+/** Without filters the totals are the ones of the current year: a sum of every year in the archive says nothing. */
+export const toSupplierInvoiceTotalsRequest = (filters: SupplierInvoiceFilters): SupplierInvoiceSearchRequest => {
+  const hasFilters = Object.values(filters).some((value) => value !== undefined && value !== '');
+  return toSupplierInvoiceSearchRequest(hasFilters ? filters : { ...filters, year: new Date().getFullYear() });
+};
+
 export const defaultValues: SupplierInvoiceFilters = {
   search: '',
   year: undefined,
   statusId: undefined,
+  open: undefined,
   typeId: undefined,
   causalId: undefined,
 };

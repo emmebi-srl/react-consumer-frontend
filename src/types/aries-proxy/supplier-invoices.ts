@@ -391,10 +391,7 @@ export interface SupplierInvoiceProduct {
   repair: boolean;
 }
 
-/** Status "PREFATTURA" (stato_fattura), shown in its own tab of the list. */
-export const SUPPLIER_INVOICE_PRO_FORMA_STATUS_ID = 5;
-
-/** "Aperti" tab of the list: In attesa di pagamento, Non pagata (stato_fattura), i.e. not Pagata and not Prefattura (own tab). */
+/** "Aperti" tab of the list: In attesa di pagamento, Non pagata (stato_fattura), i.e. not Pagata (Prefattura is only for customer invoices). */
 export const SUPPLIER_INVOICE_OPEN_STATUS_IDS = [1, 4];
 
 export interface SupplierInvoiceSearchRequest {

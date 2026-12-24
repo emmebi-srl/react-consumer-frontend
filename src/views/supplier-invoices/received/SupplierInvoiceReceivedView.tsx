@@ -1,4 +1,5 @@
-import { Alert, Button, CircularProgress, Stack, TableCell } from '@mui/material';
+import { useState } from 'react';
+import { Alert, Button, CircularProgress, FormControlLabel, Stack, Switch, TableCell } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import PageContainer from '~/components/Layout/PageContainer';
 import DataTable from '~/components/Table/DataTable';
@@ -8,10 +9,16 @@ import DataTableHead from '~/components/Table/DataTableHead';
 import DataTableHeading, { ColumnConfig } from '~/components/Table/DataTableHeading';
 import DataTableRow from '~/components/Table/DataTableRow';
 import { MainLabel, SecondaryLabel } from '~/components/Table/TableLabels';
-import { useReceivedSupplierEInvoices } from '~/proxies/aries-proxy/supplier-invoices';
+import useSnackbar from '~/hooks/useSnackbar';
+import {
+  useReceivedSupplierEInvoices,
+  useSetReceivedSupplierEInvoiceIgnored,
+} from '~/proxies/aries-proxy/supplier-invoices';
 import { useModulePermission } from '~/proxies/aries-proxy/users';
 import { RouteConfig } from '~/routes/routeConfig';
 import { AriesModule } from '~/types/aries-proxy/users';
+import { SupplierInvoiceReceived } from '~/types/aries-proxy/supplier-invoices';
+import { getApiErrorMessage } from '~/utils/api-error-utils';
 import { getStringDateByUnixtimestamp } from '~/utils/datetime-utils';
 import { formatMoney, newMoney } from '~/utils/money';
 import { RECEIVED_ID_PARAM } from '../supplierInvoiceHelpers';
@@ -29,11 +36,24 @@ const COLUMNS: ColumnConfig<'id'>[] = [
 
 /**
  * "Da importare" tab of the supplier invoices: e-invoices received (SDICoop channel, Servizi massivi, Fatture e
- * Corrispettivi) whose file is not on an invoice yet.
+ * Corrispettivi) whose file is not on an invoice yet. The ones that must not be imported can be ignored, and restored
+ * from "Mostra ignorate".
  */
 const SupplierInvoiceReceivedView = () => {
   const { permission } = useModulePermission(AriesModule.SupplierInvoices);
-  const query = useReceivedSupplierEInvoices();
+  const snackbar = useSnackbar();
+  const [showIgnored, setShowIgnored] = useState(false);
+  const query = useReceivedSupplierEInvoices({ ignored: showIgnored });
+  const ignoreMutation = useSetReceivedSupplierEInvoiceIgnored();
+
+  const setIgnored = async (invoice: SupplierInvoiceReceived, ignored: boolean) => {
+    try {
+      await ignoreMutation.mutateAsync({ id: invoice.id, ignored });
+      snackbar.success(ignored ? 'Fattura ignorata: la ritrovi in "Mostra ignorate"' : 'Fattura ripristinata');
+    } catch (error) {
+      snackbar.error(getApiErrorMessage(error, 'Non è stato possibile aggiornare la fattura ricevuta.'));
+    }
+  };
 
   return (
     <PageContainer>
@@ -41,10 +61,16 @@ const SupplierInvoiceReceivedView = () => {
         <SupplierInvoiceTabs receivedPage onRefresh={() => void query.refetch()} refreshing={query.isFetching} />
 
         <SdICoopHealthBanner scope="received" />
+        <FormControlLabel
+          control={<Switch checked={showIgnored} onChange={(event) => setShowIgnored(event.target.checked)} />}
+          label="Mostra ignorate"
+        />
         {query.isError ? <Alert severity="error">Non sono riuscito a leggere le fatture ricevute.</Alert> : null}
         {query.isLoading ? <CircularProgress /> : null}
         {query.data?.length === 0 ? (
-          <Alert severity="info">Nessuna fattura ricevuta da importare dal canale SDICoop.</Alert>
+          <Alert severity="info">
+            {showIgnored ? 'Nessuna fattura ignorata.' : 'Nessuna fattura ricevuta da importare dal canale SDICoop.'}
+          </Alert>
         ) : null}
         {query.data?.length ? (
           <DataTableContainer>
@@ -85,15 +111,26 @@ const SupplierInvoiceReceivedView = () => {
                       </MainLabel>
                     </TableCell>
                     <TableCell align="right">
-                      {permission?.canInsert && !invoice.error ? (
-                        <Button
-                          size="small"
-                          variant="contained"
-                          component={RouterLink}
-                          to={`${RouteConfig.SupplierInvoiceNew.buildLink()}?${RECEIVED_ID_PARAM}=${invoice.id}`}
-                        >
-                          Importa
-                        </Button>
+                      {permission?.canInsert ? (
+                        <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                          <Button
+                            size="small"
+                            disabled={ignoreMutation.isPending}
+                            onClick={() => void setIgnored(invoice, !showIgnored)}
+                          >
+                            {showIgnored ? 'Ripristina' : 'Ignora'}
+                          </Button>
+                          {!showIgnored && !invoice.error ? (
+                            <Button
+                              size="small"
+                              variant="contained"
+                              component={RouterLink}
+                              to={`${RouteConfig.SupplierInvoiceNew.buildLink()}?${RECEIVED_ID_PARAM}=${invoice.id}`}
+                            >
+                              Importa
+                            </Button>
+                          ) : null}
+                        </Stack>
                       ) : null}
                     </TableCell>
                   </DataTableRow>
