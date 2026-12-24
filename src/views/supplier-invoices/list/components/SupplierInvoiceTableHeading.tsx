@@ -11,7 +11,6 @@ const SupplierInvoiceTableHeading: React.FC<Props> = ({ children }) => {
     { id: 'supplier', label: 'Fornitore', align: 'left' },
     { id: 'status', label: 'Stato', align: 'left' },
     { id: 'type', label: 'Tipo', align: 'left' },
-    { id: 'causal', label: 'Causale', align: 'left' },
     { id: 'products', label: 'Prodotti', align: 'center' },
     { id: 'amount', label: 'Totale', align: 'right' },
   ];

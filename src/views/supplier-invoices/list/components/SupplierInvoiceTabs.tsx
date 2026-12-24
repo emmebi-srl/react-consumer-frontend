@@ -14,10 +14,8 @@ import { useModulePermission } from '~/proxies/aries-proxy/users';
 import { RouteConfig } from '~/routes/routeConfig';
 import { AriesModule } from '~/types/aries-proxy/users';
 import { getApiErrorMessage } from '~/utils/api-error-utils';
-import { SUPPLIER_INVOICE_PRO_FORMA_STATUS_ID } from '~/types/aries-proxy/supplier-invoices';
 import { useFilterState, useUpdateFilter } from '../state';
 
-const PRO_FORMA_TAB_KEY = 'pro-forma';
 export const RECEIVED_TAB_KEY = 'received';
 
 interface Props {
@@ -28,9 +26,8 @@ interface Props {
 }
 
 /**
- * Tutte / Aperte (`SUPPLIER_INVOICE_OPEN_STATUS_IDS`) / Prefatture / Da importare (e-invoices received and not imported
+ * Tutte / Aperte (`SUPPLIER_INVOICE_OPEN_STATUS_IDS`) / Da importare (e-invoices received and not imported
  * yet, its own page, with their count) + page actions.
- * "Prefatture" is just the pro-forma status, so the "Stato" filter can still pick any other status.
  */
 const SupplierInvoiceTabs: React.FC<Props> = ({ onRefresh, refreshing, receivedPage = false }) => {
   const navigate = useNavigate();
@@ -65,20 +62,13 @@ const SupplierInvoiceTabs: React.FC<Props> = ({ onRefresh, refreshing, receivedP
     }
   };
 
-  const selectedTabKey = receivedPage
-    ? RECEIVED_TAB_KEY
-    : filters.open
-      ? OPEN_TAB_KEY
-      : filters.statusId === SUPPLIER_INVOICE_PRO_FORMA_STATUS_ID
-        ? PRO_FORMA_TAB_KEY
-        : ALL_TAB_KEY;
+  const selectedTabKey = receivedPage ? RECEIVED_TAB_KEY : filters.open ? OPEN_TAB_KEY : ALL_TAB_KEY;
 
   return (
     <ListTabs
       tabs={[
         { key: ALL_TAB_KEY, label: 'Tutte' },
         { key: OPEN_TAB_KEY, label: 'Aperte' },
-        { key: PRO_FORMA_TAB_KEY, label: 'Prefatture' },
         ...(canImport
           ? [
               {
@@ -96,7 +86,7 @@ const SupplierInvoiceTabs: React.FC<Props> = ({ onRefresh, refreshing, receivedP
           return;
         }
         updateFilter('open', tab.key === OPEN_TAB_KEY ? true : undefined);
-        updateFilter('statusId', tab.key === PRO_FORMA_TAB_KEY ? SUPPLIER_INVOICE_PRO_FORMA_STATUS_ID : undefined);
+        updateFilter('statusId', undefined);
         if (receivedPage) navigate(RouteConfig.SupplierInvoiceList.buildLink());
       }}
       actions={
