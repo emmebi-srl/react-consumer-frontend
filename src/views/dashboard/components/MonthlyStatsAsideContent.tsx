@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { Link as RouterLink } from 'react-router-dom';
-import { PictureAsPdf } from '@mui/icons-material';
+import { PictureAsPdf, SendOutlined } from '@mui/icons-material';
 import { Alert, Box, Button, Chip, CircularProgress, Divider, Link, Stack, Typography } from '@mui/material';
 import { AsideSummaryView } from '~/components/Layout/SplitAside/AsideSummaryView';
 import { AsideContentView } from '~/components/Layout/SplitAside/AsideContentView';
@@ -14,6 +14,7 @@ import { useReportGroupPdf } from '~/proxies/aries-proxy/report-groups';
 import { useReportPdf } from '~/proxies/aries-proxy/reports';
 import { useModulePermission } from '~/proxies/aries-proxy/users';
 import { RouteConfig } from '~/routes/routeConfig';
+import { AriesModule } from '~/types/aries-proxy/users';
 import { DashboardAsideItem, DashboardAsideSection } from '~/types/aries-proxy/dashboard';
 import { getDateByUnixtimestamp } from '~/utils/datetime-utils';
 import { formatMoney, newMoney } from '~/utils/money';
@@ -21,6 +22,7 @@ import useSnackbar from '~/hooks/useSnackbar';
 import { getDocumentDetail } from '../documentLink';
 import { SelectedMonthlyStats } from '../state';
 import DocumentSentInfo from './DocumentSentInfo';
+import useSendDocumentEmail from './useSendDocumentEmail';
 
 interface MonthlyStatsAsideContentProps {
   item: SelectedMonthlyStats;
@@ -46,6 +48,8 @@ const ItemRow: React.FC<{ item: DashboardAsideItem; sectionKey: string }> = ({ i
   const reportGroupPdf = useReportGroupPdf();
   const reportPdf = useReportPdf();
   const invoicePdf = useInvoicePdf();
+  const { permission: emailPermission } = useModulePermission(AriesModule.Emails);
+  const documentEmail = useSendDocumentEmail();
 
   const pdfMutationBySectionKey: Record<string, typeof quotePdf> = {
     'report-groups': reportGroupPdf,
@@ -54,6 +58,12 @@ const ItemRow: React.FC<{ item: DashboardAsideItem; sectionKey: string }> = ({ i
     quotes: quotePdf,
   };
   const pdfMutation = pdfMutationBySectionKey[sectionKey];
+
+  const canSend = !!pdfMutation && !!item.emailDocumentType && !!emailPermission?.canInsert;
+  const onSendClick = () => {
+    if (!pdfMutation) return;
+    void documentEmail.send(item, () => pdfMutation.mutateAsync({ id: item.id, year: item.year }));
+  };
 
   const onViewPdfClick = () => {
     if (!pdfMutation) return;
@@ -153,6 +163,7 @@ const ItemRow: React.FC<{ item: DashboardAsideItem; sectionKey: string }> = ({ i
           <DocumentSentInfo
             feminine={sectionKey === 'invoices' || sectionKey === 'jobs'}
             isSent={item.isSent}
+            isInternal={item.isInternal}
             sentAt={item.sentAt}
             lastStatementSentAt={item.lastStatementSentAt}
           />
@@ -181,6 +192,20 @@ const ItemRow: React.FC<{ item: DashboardAsideItem; sectionKey: string }> = ({ i
                 variant="outlined"
               >
                 PDF
+              </Button>
+            ) : null}
+            {canSend ? (
+              <Button
+                color="primary"
+                loading={documentEmail.isPreparing}
+                onClick={onSendClick}
+                size="small"
+                startIcon={<SendOutlined fontSize="small" />}
+                sx={{ minWidth: 0, px: 1, py: 0.25 }}
+                title="Invia per email con il PDF allegato"
+                variant="outlined"
+              >
+                Invia
               </Button>
             ) : null}
             <Chip

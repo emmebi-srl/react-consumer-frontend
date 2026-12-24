@@ -1,9 +1,9 @@
-import { MarkEmailReadOutlined, ReceiptLongOutlined, UnsubscribeOutlined } from '@mui/icons-material';
+import { HomeWorkOutlined, MarkEmailReadOutlined, ReceiptLongOutlined, UnsubscribeOutlined } from '@mui/icons-material';
 import { Stack, Typography } from '@mui/material';
 import { DashboardAsideItem } from '~/types/aries-proxy/dashboard';
 import { getStringDateByUnixtimestamp } from '~/utils/datetime-utils';
 
-type Props = Pick<DashboardAsideItem, 'isSent' | 'sentAt' | 'lastStatementSentAt'> & {
+type Props = Pick<DashboardAsideItem, 'isSent' | 'sentAt' | 'lastStatementSentAt' | 'isInternal'> & {
   /** "Inviata" instead of "Inviato" (fattura, commessa). */
   feminine?: boolean;
 };
@@ -21,7 +21,7 @@ const InfoLine: React.FC<{ color: string; icon: React.ReactNode; label: string; 
 );
 
 /** Whether and when the document was sent and, for the invoices, the last statement sent to the customer. */
-const DocumentSentInfo: React.FC<Props> = ({ feminine = false, isSent, sentAt, lastStatementSentAt }) => {
+const DocumentSentInfo: React.FC<Props> = ({ feminine = false, isSent, sentAt, lastStatementSentAt, isInternal }) => {
   const sentLabel = feminine ? 'Inviata' : 'Inviato';
   // An older backend doesn't return it.
   const hasSentInfo = typeof isSent === 'boolean';
@@ -29,7 +29,15 @@ const DocumentSentInfo: React.FC<Props> = ({ feminine = false, isSent, sentAt, l
 
   return (
     <Stack direction="row" sx={{ columnGap: 1.5, flexWrap: 'wrap', mt: 0.25 }}>
-      {hasSentInfo ? (
+      {hasSentInfo && !isSent && isInternal ? (
+        <InfoLine
+          color="text.secondary"
+          icon={<HomeWorkOutlined sx={{ fontSize: 16 }} />}
+          label="Rapporto interno"
+          title="Rapporto interno dell'app: non viene inviato al cliente"
+        />
+      ) : null}
+      {hasSentInfo && (isSent || !isInternal) ? (
         <InfoLine
           color={isSent ? 'success.main' : 'text.secondary'}
           icon={

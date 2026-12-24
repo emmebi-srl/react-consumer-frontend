@@ -101,10 +101,18 @@ export interface EmailSendRequest {
 export enum EmailDocumentType {
   /** Customer invoices statement: id = customer id. Recorded like the Delphi send after a successful send. */
   CustomerInvoicesStatement = 'cliente_estratto_conto',
+  /** Documents of the dashboard, id + year: after the send the server does what Delphi does (invoice sent, ...). */
+  Report = 'rapp',
+  ReportGroup = 'reso',
+  Invoice = 'fatt',
+  Preinvoice = 'prefattura',
+  /** Without revision the server takes the last one. */
+  Quote = 'prev',
 }
 
 export interface EmailDocument {
   type: EmailDocumentType;
   id: string;
   year?: string;
+  revision?: string;
 }

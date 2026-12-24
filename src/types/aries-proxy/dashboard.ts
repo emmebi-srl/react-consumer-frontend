@@ -1,3 +1,5 @@
+import { EmailDocumentType } from './emails';
+
 export interface DashboardMonthlyStatsList {
   monthlyStats: DashboardMonthlyStat[];
 }
@@ -78,6 +80,10 @@ export interface DashboardAsideItem {
   sentAt?: number | null;
   /** Invoices only: last statement ("estratto conto") sent to the customer. */
   lastStatementSentAt?: number | null;
+  /** Reports only: internal report of the app, never sent to the customer. */
+  isInternal?: boolean | null;
+  /** How to send it by email from the web; missing when it can't be. */
+  emailDocumentType?: EmailDocumentType | null;
 }
 
 export interface DashboardTimelineItem {
