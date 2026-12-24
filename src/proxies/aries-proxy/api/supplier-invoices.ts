@@ -4,6 +4,7 @@ import {
   SupplierInvoiceDocument,
   SupplierInvoiceDocumentKey,
   SupplierInvoiceEInvoiceFile,
+  SupplierInvoiceEInvoiceHtml,
   SupplierInvoiceEInvoicePreview,
   SupplierInvoiceEInvoicePreviewRequest,
   SupplierInvoiceLookups,
@@ -149,6 +150,14 @@ export const importSupplierInvoiceDocument = (
 
 export const previewSupplierEInvoice = (data: SupplierInvoiceEInvoicePreviewRequest) =>
   ariesServicesClient.post<SupplierInvoiceEInvoicePreview>('supplier-invoice/e-invoice/preview', data);
+
+/** The electronic invoice of a registered invoice, as HTML. */
+export const getSupplierInvoiceEInvoiceHtml = (year: number, id: number) =>
+  ariesServicesClient.get<SupplierInvoiceEInvoiceHtml>(`${invoicePath(year, id)}/e-invoice/html`);
+
+/** A file not saved yet, as HTML. */
+export const renderSupplierEInvoice = (file: SupplierInvoiceEInvoiceFile) =>
+  ariesServicesClient.post<SupplierInvoiceEInvoiceHtml>('supplier-invoice/e-invoice/html', file);
 
 /** Received and not imported yet; ignored = the ones hidden by the user. */
 export const getReceivedSupplierEInvoices = (ignored: boolean) =>

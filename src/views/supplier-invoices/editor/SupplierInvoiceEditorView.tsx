@@ -1,7 +1,21 @@
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { UploadFile } from '@mui/icons-material';
-import { Alert, Button, Card, CardContent, Chip, CircularProgress, Stack } from '@mui/material';
-import { FormProvider, useForm } from 'react-hook-form';
+import { Description, OpenInFull, UploadFile } from '@mui/icons-material';
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  CircularProgress,
+  IconButton,
+  Stack,
+  Tooltip,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import DelphiColorChip from '~/components/DataDisplay/DelphiColorChip';
 import DetailPageHeader from '~/components/Layout/DetailPageHeader';
@@ -20,9 +34,11 @@ import {
 } from '~/proxies/aries-proxy/supplier-invoices';
 import { useModulePermission } from '~/proxies/aries-proxy/users';
 import { RouteConfig } from '~/routes/routeConfig';
-import { SupplierInvoiceEInvoiceFile } from '~/types/aries-proxy/supplier-invoices';
+import { SupplierEInvoiceSource, SupplierInvoiceEInvoiceFile } from '~/types/aries-proxy/supplier-invoices';
 import { AriesModule } from '~/types/aries-proxy/users';
 import { getApiErrorMessage } from '~/utils/api-error-utils';
+import SupplierEInvoiceModal from '../components/SupplierEInvoiceModal';
+import SupplierEInvoicePreview from '../components/SupplierEInvoicePreview';
 import SupplierInvoiceActions from '../components/SupplierInvoiceActions';
 import SupplierInvoiceAttachments from '../components/SupplierInvoiceAttachments';
 import useSupplierInvoicePriceReview from '../components/useSupplierInvoicePriceReview';
@@ -50,7 +66,11 @@ import {
   toSaveRequest,
 } from './supplierInvoiceFormValues';
 
-/** Create and edit a supplier invoice, like TFSupplierInvoiceEditor; the price lists are reviewed after the save. */
+/**
+ * Create and edit a supplier invoice, like TFSupplierInvoiceEditor; the price lists are reviewed after the save. With an
+ * electronic invoice (saved or just imported) the page is split: form on the left, the invoice on the right. Without
+ * the space for it (below `xl`) a button opens the invoice full screen.
+ */
 const SupplierInvoiceEditorView = () => {
   const params = useParams<{ year: string; invoiceId: string }>();
   const year = Number(params.year) || 0;
@@ -76,6 +96,15 @@ const SupplierInvoiceEditorView = () => {
   const lookups = lookupsQuery.data;
 
   const form = useForm<SupplierInvoiceFormValues>();
+  const theme = useTheme();
+  const isWide = useMediaQuery(theme.breakpoints.up('xl'));
+  // The form has the file to save, this is its preview: shown only while the form still has it.
+  const [importedSource, setImportedSource] = useState<SupplierEInvoiceSource | null>(null);
+  const hasImportedFile = !!useWatch({ control: form.control, name: 'eInvoice' });
+  const eInvoiceSource = useMemo<SupplierEInvoiceSource | null>(() => {
+    if (hasImportedFile && importedSource) return importedSource;
+    return invoice?.eInvoiceFileName ? { type: 'invoice', year: invoice.year, id: invoice.id } : null;
+  }, [hasImportedFile, importedSource, invoice]);
   const initialValues = useMemo(() => {
     if (!lookups) return null;
     if (isNew) return newSupplierInvoiceValues(lookups);
@@ -161,6 +190,7 @@ const SupplierInvoiceEditorView = () => {
       (Object.keys(next) as (keyof SupplierInvoiceFormValues)[]).forEach((name) =>
         form.setValue(name, next[name], { shouldDirty: true }),
       );
+      setImportedSource({ type: 'file', file: selected, key: Date.now() });
       preview.warnings.forEach((warning) => snackbar.warning(warning));
       const missing = preview.rows.filter((row) => !row.productCode && row.type === '0').length;
       if (missing)
@@ -187,6 +217,14 @@ const SupplierInvoiceEditorView = () => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (file) await importEInvoice(await readEInvoiceFile(file));
+  };
+
+  const openEInvoice = () => {
+    if (!eInvoiceSource) return;
+    void modal.showModal({
+      component: SupplierEInvoiceModal,
+      props: { source: eInvoiceSource, title: 'Fattura elettronica', fullScreen: true },
+    });
   };
 
   const submit = form.handleSubmit(async (values) => {
@@ -276,8 +314,10 @@ const SupplierInvoiceEditorView = () => {
     );
   }
 
+  const isSplit = isWide && ready && !!eInvoiceSource;
+
   return (
-    <PageContainer>
+    <PageContainer fullWidth={isSplit}>
       <FormProvider {...form}>
         <Stack component="form" spacing={2.5} onSubmit={submit} sx={{ pb: 10 }}>
           <DetailPageHeader
@@ -298,6 +338,11 @@ const SupplierInvoiceEditorView = () => {
             }
             actions={
               <Stack direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap' }}>
+                {eInvoiceSource && ready && !isSplit ? (
+                  <Button variant="outlined" startIcon={<Description />} onClick={openEInvoice}>
+                    Vedi fattura elettronica
+                  </Button>
+                ) : null}
                 {canSave && !invoice?.eInvoiceFileName ? (
                   <Button
                     variant="outlined"
@@ -333,27 +378,62 @@ const SupplierInvoiceEditorView = () => {
               <CircularProgress />
             </Stack>
           ) : (
-            <>
-              <SupplierInvoiceHeaderCard isNew={isNew} />
-              <SupplierInvoiceRowsCard />
-              <SupplierInvoiceTotalsCard />
-              {invoice ? (
-                <Card variant="outlined">
-                  <CardContent>
-                    <Stack spacing={3}>
-                      <SupplierInvoiceInstallmentsSection
-                        year={invoice.year}
-                        id={invoice.id}
-                        disabledReason={
-                          isDirty ? 'Salva le modifiche della fattura per gestire i pagamenti.' : undefined
-                        }
-                      />
-                      <SupplierInvoiceAttachments year={invoice.year} id={invoice.id} />
+            <Box
+              sx={{
+                display: 'grid',
+                gap: 2.5,
+                gridTemplateColumns: isSplit ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
+              }}
+            >
+              <Stack spacing={2.5} sx={{ containerType: 'inline-size', minWidth: 0 }}>
+                <SupplierInvoiceHeaderCard isNew={isNew} />
+                <SupplierInvoiceRowsCard />
+                <SupplierInvoiceTotalsCard />
+                {invoice ? (
+                  <Card variant="outlined">
+                    <CardContent>
+                      <Stack spacing={3}>
+                        <SupplierInvoiceInstallmentsSection
+                          year={invoice.year}
+                          id={invoice.id}
+                          disabledReason={
+                            isDirty ? 'Salva le modifiche della fattura per gestire i pagamenti.' : undefined
+                          }
+                        />
+                        <SupplierInvoiceAttachments year={invoice.year} id={invoice.id} />
+                      </Stack>
+                    </CardContent>
+                  </Card>
+                ) : null}
+              </Stack>
+              {isSplit ? (
+                <Box>
+                  <Card
+                    variant="outlined"
+                    // Always in view while the form scrolls, above the save bar.
+                    sx={{
+                      position: 'sticky',
+                      top: 16,
+                      height: 'calc(100vh - 120px)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                    }}
+                  >
+                    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2, py: 1 }}>
+                      <Typography variant="subtitle1">Fattura elettronica</Typography>
+                      <Tooltip title="Apri a schermo intero">
+                        <IconButton size="small" aria-label="Apri a schermo intero" onClick={openEInvoice}>
+                          <OpenInFull fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                     </Stack>
-                  </CardContent>
-                </Card>
+                    <Box sx={{ borderTop: 1, borderColor: 'divider', display: 'flex', flex: 1, minHeight: 0 }}>
+                      <SupplierEInvoicePreview source={eInvoiceSource} />
+                    </Box>
+                  </Card>
+                </Box>
               ) : null}
-            </>
+            </Box>
           )}
 
           {ready && canSave && (isNew || isDirty) ? (

@@ -7,6 +7,8 @@ import {
   deleteSupplierInvoice,
   getReceivedSupplierEInvoices,
   getSupplierInvoiceAttachments,
+  getSupplierInvoiceEInvoiceHtml,
+  renderSupplierEInvoice,
   getSupplierInvoiceAvailableDocuments,
   getSupplierInvoiceLookups,
   saveSupplierInvoice,
@@ -27,6 +29,7 @@ import {
   updateSupplierInvoicePeriodicConfiguration,
 } from './api/supplier-invoices';
 import {
+  SupplierEInvoiceSource,
   SupplierInvoiceEInvoiceFile,
   SupplierInvoicePriceDecision,
   SupplierInvoiceProductionCostDecision,
@@ -50,6 +53,10 @@ export const SupplierInvoiceQueryKeys = {
   receivedList: (ignored: boolean) => ['SupplierInvoices', 'received', { ignored }] as const,
   availableDocuments: (supplierId: number) => ['SupplierInvoices', 'availableDocuments', supplierId] as const,
   attachments: (year: number, id: number) => ['SupplierInvoice', year, id, 'attachments'] as const,
+  eInvoiceHtml: (source: SupplierEInvoiceSource) =>
+    source.type === 'invoice'
+      ? (['SupplierInvoice', source.year, source.id, 'eInvoiceHtml'] as const)
+      : (['SupplierEInvoiceFileHtml', source.key] as const),
   statuses: ['SupplierInvoiceStatuses'] as const,
   types: ['SupplierInvoiceTypes'] as const,
   causals: ['SupplierInvoiceCausals'] as const,
@@ -237,6 +244,19 @@ export const useSetReceivedSupplierEInvoiceIgnored = () => {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: SupplierInvoiceQueryKeys.received }),
   });
 };
+
+export const useSupplierEInvoiceHtml = (source: SupplierEInvoiceSource) =>
+  useQuery({
+    queryKey: SupplierInvoiceQueryKeys.eInvoiceHtml(source),
+    queryFn: async () =>
+      (source.type === 'invoice'
+        ? await getSupplierInvoiceEInvoiceHtml(source.year, source.id)
+        : await renderSupplierEInvoice(source.file)
+      ).data,
+    // The file doesn't change: a refetch would only reload the frame and lose its scroll.
+    staleTime: Infinity,
+    retry: false,
+  });
 
 export const useSupplierInvoiceAttachments = (year: number, id: number) =>
   useQuery({

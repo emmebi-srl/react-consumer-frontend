@@ -305,8 +305,9 @@ When extending system subscription flows:
 ## Notes For Supplier Invoice Work
 
 - `src/views/supplier-invoices`: `list` (aside on click, editor on double click), `editor`, `received` ("Da importare": a tab of `SupplierInvoiceTabs` with the count, own route `SupplierInvoiceReceived`, rendered with `receivedPage`; the other tabs go back to the list, the tab is shown with the supplier invoices `canInsert`; "Ignora" hides an invoice without deleting its file, "Mostra ignorate" lists them with "Ripristina"), `payments` (`RouteConfig.SupplierInvoicePayments`, sidebar "Pagamenti Fornitori"), `periodic-configurations`.
-- Totals cards of the list: same filters as the list, but without any filter they cover only the current year (`toSupplierInvoiceTotalsRequest`); the note under the cards says which period they cover.
+- Totals cards of the list: always the same request as the list, so their count is the one of the results; the note under the cards says which year they cover.
 - `computeTotals` in `supplierInvoiceFormValues.ts` (tested) is the same computation as the server: change both. "Totali manuali" sends the typed totals.
+- Electronic invoice: `SupplierEInvoicePreview` shows the HTML made by the server with the official stylesheet, in a sandboxed iframe (the content is of the supplier; no XSLT in the browser, it is being removed). `SupplierEInvoiceButton` opens it from the list; the editor is split in two from `xl` up when there is an electronic invoice, below there is a button for the full screen modal. The editor cards use container queries (`@container`), not breakpoints: their width depends on the split.
 - DDTs: `documents` are the linked ones, `documentsToAdd` / `documentsToRemove` go with the save; use `addDocument` / `removeDocument`, never derive them from the rows.
 - After a save `useSupplierInvoicePriceReview` opens the price lists modal when there is something to ask; preferred suppliers only on create.
 - Payments are blocked while the editor has unsaved changes. Every payment mutation goes through `invalidateSupplierInvoicePayments`.
