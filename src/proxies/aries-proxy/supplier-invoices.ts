@@ -11,6 +11,7 @@ import {
   getSupplierInvoiceLookups,
   saveSupplierInvoice,
   saveSupplierInvoiceSettings,
+  setReceivedSupplierEInvoiceIgnored,
   updateSupplierInvoiceAttachments,
   uploadSupplierInvoicePdf,
   createSupplierInvoicePeriodicConfiguration,
@@ -46,6 +47,7 @@ export const SupplierInvoiceQueryKeys = {
   byId: (year: number, id: number) => ['SupplierInvoice', year, id] as const,
   lookups: ['SupplierInvoiceLookups'] as const,
   received: ['SupplierInvoices', 'received'] as const,
+  receivedList: (ignored: boolean) => ['SupplierInvoices', 'received', { ignored }] as const,
   availableDocuments: (supplierId: number) => ['SupplierInvoices', 'availableDocuments', supplierId] as const,
   attachments: (year: number, id: number) => ['SupplierInvoice', year, id, 'attachments'] as const,
   statuses: ['SupplierInvoiceStatuses'] as const,
@@ -218,12 +220,23 @@ export const useSupplierInvoiceAvailableDocuments = (supplierId: number) =>
     refetchOnMount: 'always',
   });
 
-export const useReceivedSupplierEInvoices = (options: { enabled?: boolean } = {}) =>
+export const useReceivedSupplierEInvoices = ({
+  enabled = true,
+  ignored = false,
+}: { enabled?: boolean; ignored?: boolean } = {}) =>
   useQuery({
-    queryKey: SupplierInvoiceQueryKeys.received,
-    queryFn: async () => (await getReceivedSupplierEInvoices()).data.invoices,
-    enabled: options.enabled ?? true,
+    queryKey: SupplierInvoiceQueryKeys.receivedList(ignored),
+    queryFn: async () => (await getReceivedSupplierEInvoices(ignored)).data.invoices,
+    enabled,
   });
+
+export const useSetReceivedSupplierEInvoiceIgnored = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ignored }: { id: string; ignored: boolean }) => setReceivedSupplierEInvoiceIgnored(id, ignored),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: SupplierInvoiceQueryKeys.received }),
+  });
+};
 
 export const useSupplierInvoiceAttachments = (year: number, id: number) =>
   useQuery({
