@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { ReactNode, useMemo, useState } from 'react';
 import {
   addWeeks,
   eachDayOfInterval,
@@ -20,47 +20,26 @@ import { Alert, Box, Card, CardContent, CircularProgress, IconButton, Stack, Too
 import { alpha } from '@mui/material/styles';
 import { useEventsBetweenDates } from '~/proxies/aries-proxy/events';
 import { Event as AriesEvent } from '~/types/aries-proxy/events';
-import { getDateByUnixtimestamp } from '~/utils/datetime-utils';
 import EventDescription from './EventDescription';
+import {
+  abbreviateEventSubject,
+  capitalize,
+  compareEvents,
+  formatEventTimeRange,
+  getEventColor,
+  getEventDate,
+} from './eventHelpers';
 
 interface WeeklyEventDay {
   date: Date;
   events: AriesEvent[];
 }
 
-const eventColors = ['#2563EB', '#00897B', '#D14343', '#7E57C2', '#E0A100', '#546E7A'];
+interface WeeklyEventsCardProps {
+  viewSwitch?: ReactNode;
+}
 
-const capitalize = (value: string) => (value ? value.charAt(0).toUpperCase() + value.slice(1) : value);
-
-const abbreviateEventSubject = (subject: string) =>
-  subject.replace(/^Scadenza\b/i, 'Scad.').replace(/^Promemoria\b/i, 'Prom.');
-
-const getEventColor = (event: AriesEvent) => eventColors[Math.abs(event.eventTypeId) % eventColors.length] ?? '#2563EB';
-
-const formatEventTime = (seconds: number) => {
-  const normalizedSeconds = Math.max(0, seconds);
-  const hours = Math.floor(normalizedSeconds / 3600);
-  const minutes = Math.floor((normalizedSeconds % 3600) / 60);
-
-  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-};
-
-const formatEventTimeRange = (event: AriesEvent) => {
-  if (!event.executionStartTime && !event.executionEndTime) {
-    return '';
-  }
-
-  const startTime = formatEventTime(event.executionStartTime);
-  const endTime = event.executionEndTime > event.executionStartTime ? formatEventTime(event.executionEndTime) : '';
-
-  return endTime ? `${startTime} - ${endTime}` : startTime;
-};
-
-const getEventSortTime = (event: AriesEvent) => {
-  return getDateByUnixtimestamp({ unixTimestamp: event.executionDate }).getTime() + event.executionStartTime * 1000;
-};
-
-const WeeklyEventsCard = () => {
+const WeeklyEventsCard = ({ viewSwitch }: WeeklyEventsCardProps) => {
   const [selectedWeek, setSelectedWeek] = useState(() => startOfWeek(new Date(), { locale: it, weekStartsOn: 1 }));
 
   const weekRange = useMemo(() => {
@@ -76,23 +55,11 @@ const WeeklyEventsCard = () => {
   });
 
   const weekDays = useMemo<WeeklyEventDay[]>(() => {
-    const visibleEvents = (eventsQuery.data ?? [])
-      .filter((event) => !event.isRemoved)
-      .sort((left, right) => {
-        const dateDiff = getEventSortTime(left) - getEventSortTime(right);
-
-        if (dateDiff !== 0) {
-          return dateDiff;
-        }
-
-        return left.subject.localeCompare(right.subject);
-      });
+    const visibleEvents = (eventsQuery.data ?? []).filter((event) => !event.isRemoved).sort(compareEvents);
 
     return eachDayOfInterval({ end: weekRange.endDate, start: weekRange.startDate }).map((date) => ({
       date,
-      events: visibleEvents.filter((event) =>
-        isSameDay(getDateByUnixtimestamp({ unixTimestamp: event.executionDate }), date),
-      ),
+      events: visibleEvents.filter((event) => isSameDay(getEventDate(event), date)),
     }));
   }, [eventsQuery.data, weekRange.endDate, weekRange.startDate]);
 
@@ -133,7 +100,11 @@ const WeeklyEventsCard = () => {
             </Typography>
           </Box>
 
-          <Stack direction="row" spacing={0.75} sx={{ alignSelf: { md: 'center', xs: 'flex-end' } }}>
+          <Stack
+            direction="row"
+            spacing={0.75}
+            sx={{ alignItems: 'center', alignSelf: { md: 'center', xs: 'flex-end' } }}
+          >
             <Tooltip title="Settimana precedente">
               <IconButton
                 aria-label="Settimana precedente"
@@ -158,6 +129,7 @@ const WeeklyEventsCard = () => {
                 <ChevronRightRoundedIcon />
               </IconButton>
             </Tooltip>
+            {viewSwitch}
           </Stack>
         </Box>
 

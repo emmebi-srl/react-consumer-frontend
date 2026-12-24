@@ -406,6 +406,11 @@ Only opening the module is applied everywhere. The DDT and email pages read the 
 - Catalogue-wide actions live in `ProductTabs`: "Stampa listino" (asks whether to exclude obsolete products, opens the PDF of `product/price-list/print`) and "Ricarico prezzi" (`products/price-charge`, `ProductPriceChargeView`: cost bands + options + zero-cost anomalies, double confirmation).
 - The "Listino" `%` column is computed client-side by `getPriceListEntryMargin`: the internal row follows the Ricarico/Sconto toggle, supplier rows always use the discount formula, brand rows have no cost.
 
+## Notes For The Dashboard Events
+
+- `EventsCard` switches between `UpcomingEventsCard` (default at every access: next 25 events as cards that scroll sideways) and `WeeklyEventsCard`. Shared event formatting and sorting are in `eventHelpers.ts`.
+- `event/between-dates` has no limit: `useUpcomingEvents` widens the date window until it has enough events. Removed and performed events are left out; the ones of today stay until performed.
+
 ## Notes For The Dashboard Documents
 
 - The aside of "Andamento Documenti" shows for each document whether and when it was sent (`DocumentSentInfo`; `isSent` without `sentAt` = sent, date unknown) and, for the invoices, the last statement sent to the customer. The title links the detail (`documentLink.ts`), only for users who can open the module; jobs have no detail page yet: add them there when they do.
