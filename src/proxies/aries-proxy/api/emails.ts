@@ -55,6 +55,7 @@ export const sendEmail = (request: EmailSendRequest, files: File[]) => {
       document_type: request.document?.type ?? null,
       document_id: request.document?.id ?? null,
       document_year: request.document?.year ?? null,
+      document_revision: request.document?.revision ?? null,
     }),
   );
   files.forEach((file) => formData.append('files', file, file.name));
