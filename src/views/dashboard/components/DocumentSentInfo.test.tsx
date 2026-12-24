@@ -24,6 +24,12 @@ describe('DocumentSentInfo', () => {
     expect(screen.getByText('Non inviato')).toBeTruthy();
   });
 
+  it('shows an internal report instead of not sent', () => {
+    render(<DocumentSentInfo isSent={false} isInternal />);
+    expect(screen.getByText('Rapporto interno')).toBeTruthy();
+    expect(screen.queryByText('Non inviato')).toBeNull();
+  });
+
   it('shows nothing when the backend does not return the data', () => {
     const { container } = render(<DocumentSentInfo />);
     expect(container.childElementCount).toBe(0);
