@@ -11,9 +11,9 @@ import {
   useDashboardTimeline,
 } from '~/proxies/aries-proxy/dashboard';
 import DeadlineTimelineCard from './components/DeadlineTimelineCard';
+import EventsCard from './components/EventsCard';
 import MonthlyCashflowChartCard from './components/MonthlyCashflowChartCard';
 import MonthlyStatsChartCard from './components/MonthlyStatsChartCard';
-import WeeklyEventsCard from './components/WeeklyEventsCard';
 import SplitMain from '~/components/Layout/SplitMain';
 import SplitLayout from '~/components/Layout/SplitLayout';
 import DashboardAside from './components/DashboardAside';
@@ -90,7 +90,7 @@ const DashboardView = () => {
       <SplitMain>
         <PageContainer>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <WeeklyEventsCard />
+            <EventsCard />
             <MonthlyCashflowChartCard
               dateRange={cashflowDateRange}
               balanceTrend={bankBalanceTrendQuery.data?.bankBalanceTrend ?? []}
