@@ -142,7 +142,10 @@ const SupplierInvoiceHeaderCard: React.FC<{ isNew: boolean }> = ({ isNew }) => {
           sx={{
             display: 'grid',
             gap: 2,
-            gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(4, minmax(0, 1fr))' },
+            gridTemplateColumns: '1fr',
+            // On the width of the form, not of the window: the electronic invoice can be next to it.
+            '@container (min-width: 500px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+            '@container (min-width: 900px)': { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' },
             alignItems: 'start',
           }}
         >
@@ -158,7 +161,7 @@ const SupplierInvoiceHeaderCard: React.FC<{ isNew: boolean }> = ({ isNew }) => {
               if (reason === 'input') setSearchText(value);
             }}
             onChange={(_, value) => void applySupplier(value as Supplier | null)}
-            sx={{ gridColumn: { sm: 'span 2' } }}
+            sx={{ '@container (min-width: 500px)': { gridColumn: 'span 2' } }}
             renderInput={(params) => <TextField {...params} size="small" label="Fornitore" error={!supplier} />}
           />
           {text('supplierInvoiceCode', 'N. fattura fornitore', undefined, 45)}
@@ -237,7 +240,7 @@ const SupplierInvoiceHeaderCard: React.FC<{ isNew: boolean }> = ({ isNew }) => {
                 label="Annotazioni"
                 multiline
                 maxRows={6}
-                sx={{ gridColumn: { sm: 'span 2' } }}
+                sx={{ '@container (min-width: 500px)': { gridColumn: 'span 2' } }}
               />
             )}
           />

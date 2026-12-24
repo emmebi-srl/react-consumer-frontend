@@ -223,6 +223,16 @@ export interface SupplierInvoiceEInvoiceFile {
   bodyIndex: number;
 }
 
+/** Electronic invoice rendered by the server with the official stylesheet. */
+export interface SupplierInvoiceEInvoiceHtml {
+  fileName: string;
+  html: string;
+}
+
+/** Electronic invoice to show: of a registered invoice, or a file not saved yet (key: one per chosen file). */
+export type SupplierEInvoiceSource =
+  { type: 'invoice'; year: number; id: number } | { type: 'file'; file: SupplierInvoiceEInvoiceFile; key: number };
+
 export interface SupplierInvoiceEInvoicePreviewRequest extends SupplierInvoiceEInvoiceFile {
   supplierId?: number;
   /** Invoice being edited. */

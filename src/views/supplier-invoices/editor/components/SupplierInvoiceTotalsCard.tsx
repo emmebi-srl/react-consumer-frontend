@@ -79,7 +79,8 @@ const SupplierInvoiceTotalsCard = () => {
           sx={{
             display: 'grid',
             gap: 2,
-            gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(5, minmax(0, 1fr))' },
+            gridTemplateColumns: '1fr 1fr',
+            '@container (min-width: 700px)': { gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' },
             alignItems: 'center',
           }}
         >
@@ -100,7 +101,9 @@ const SupplierInvoiceTotalsCard = () => {
               <Typography variant="subtitle1">{toEuro(Number(value))}</Typography>
             </Box>
           ))}
-          <Box sx={{ gridColumn: { md: 'span 2' } }}>{flag('manualTotals', 'Totali manuali')}</Box>
+          <Box sx={{ '@container (min-width: 700px)': { gridColumn: 'span 2' } }}>
+            {flag('manualTotals', 'Totali manuali')}
+          </Box>
           {manualTotals ? (
             <>
               {amount('netTotal', 'Imponibile fattura')}
