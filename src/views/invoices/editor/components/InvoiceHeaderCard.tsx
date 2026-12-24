@@ -24,6 +24,7 @@ import { useInvoiceLookups } from '~/proxies/aries-proxy/invoices';
 import { INVOICE_TYPE_CREDIT_NOTE } from '~/types/aries-proxy/invoices';
 import { formatDestination } from '../../invoiceHelpers';
 import { InvoiceCustomer, InvoiceFormValues, isTextRow, parseDecimal } from '../invoiceFormValues';
+import { getLegalReferences, isLegalReferenceOutdated, LEGAL_REFERENCE_MAX_LENGTH } from '../legalReferences';
 
 interface Props {
   isNew: boolean;
@@ -42,6 +43,7 @@ const InvoiceHeaderCard: React.FC<Props> = ({ isNew, year, lastInvoiceDate }) =>
   const isPreinvoice = useWatch({ control, name: 'isPreinvoice' });
   const invoiceDate = useWatch({ control, name: 'invoiceDate' });
   const vatId = useWatch({ control, name: 'vatId' });
+  const vatNatureTypeId = useWatch({ control, name: 'vatNatureTypeId' });
   const [searchText, setSearchText] = useState('');
   const [search] = useDebounce(searchText, 300);
   const customersQuery = useCustomersSearch({ search: search || undefined, pageSize: 20 });
@@ -63,6 +65,18 @@ const InvoiceHeaderCard: React.FC<Props> = ({ isNew, year, lastInvoiceDate }) =>
   );
   const selectedVat = lookups?.vatTypes.find((vat) => vat.id === vatId);
   const needsNature = !!selectedVat && Math.round(selectedVat.rate) === 0;
+  const natureCode = lookups?.vatNatureTypes.find((nature) => nature.id === vatNatureTypeId)?.eInvoiceCode;
+  const legalReferences = getLegalReferences(lookups?.vatNatureReferences ?? [], natureCode, invoiceDate);
+  const defaultLegalReference = legalReferences.find((reference) => reference.isDefault)?.text;
+
+  const getLegalReferenceHint = (text: string) => {
+    if (isLegalReferenceOutdated(text, lookups?.vatNatureReferences ?? [], invoiceDate))
+      return 'Norma non in vigore alla data della fattura: verificare il riferimento';
+    if (text.trim()) return undefined;
+    return defaultLegalReference
+      ? `Se vuoto: ${defaultLegalReference}`
+      : 'Da indicare: questa natura non ha un riferimento predefinito';
+  };
 
   // A destination no longer of the customer is cleared, the main one is proposed.
   useEffect(() => {
@@ -96,7 +110,10 @@ const InvoiceHeaderCard: React.FC<Props> = ({ isNew, year, lastInvoiceDate }) =>
     setValue('vatId', newVatId, { shouldDirty: true });
     const vat = lookups?.vatTypes.find((item) => item.id === newVatId);
     if (!vat) return;
-    if (vat.rate !== 0) setValue('vatNatureTypeId', '', { shouldDirty: true });
+    if (vat.rate !== 0) {
+      setValue('vatNatureTypeId', '', { shouldDirty: true });
+      setValue('legalReference', '', { shouldDirty: true });
+    }
     const rows = getValues('rows');
     if (rows.some((row) => !isTextRow(row))) {
       const answer = await modal.showModal({
@@ -338,6 +355,10 @@ const InvoiceHeaderCard: React.FC<Props> = ({ isNew, year, lastInvoiceDate }) =>
               render={({ field }) => (
                 <TextField
                   {...field}
+                  onChange={(event) => {
+                    field.onChange(event);
+                    setValue('legalReference', '', { shouldDirty: true });
+                  }}
                   select
                   size="small"
                   label="Natura IVA"
@@ -365,6 +386,37 @@ const InvoiceHeaderCard: React.FC<Props> = ({ isNew, year, lastInvoiceDate }) =>
               )}
             />
           </Stack>
+
+          {needsNature && vatNatureTypeId !== '' && (
+            <Controller
+              name="legalReference"
+              control={control}
+              render={({ field }) => (
+                <Autocomplete
+                  freeSolo
+                  size="small"
+                  options={legalReferences.map((reference) => reference.text)}
+                  value={field.value || null}
+                  inputValue={field.value}
+                  onInputChange={(_, text) => field.onChange(text.slice(0, LEGAL_REFERENCE_MAX_LENGTH))}
+                  onBlur={field.onBlur}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      inputRef={field.ref}
+                      label="Riferimento normativo"
+                      helperText={getLegalReferenceHint(field.value)}
+                      color={
+                        isLegalReferenceOutdated(field.value, lookups?.vatNatureReferences ?? [], invoiceDate)
+                          ? 'warning'
+                          : undefined
+                      }
+                    />
+                  )}
+                />
+              )}
+            />
+          )}
 
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
             <Controller

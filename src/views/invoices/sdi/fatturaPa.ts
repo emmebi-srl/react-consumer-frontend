@@ -70,8 +70,20 @@ export const FATTURA_PA_DOCUMENT_TYPES: Record<string, string> = {
   TD06: 'Parcella',
   TD07: 'Fattura semplificata',
   TD08: 'Nota di credito semplificata',
-  TD24: 'Fattura differita',
-  TD25: 'Fattura differita (art. 21 c.4 lett. b)',
+  TD16: 'Integrazione reverse charge interno',
+  TD17: "Integrazione/autofattura per acquisto di servizi dall'estero",
+  TD18: 'Integrazione per acquisto di beni intraunionali',
+  TD19: 'Integrazione/autofattura per acquisto di beni da non residenti',
+  TD20: 'Autofattura per regolarizzazione e integrazione',
+  TD21: 'Autofattura per splafonamento',
+  TD22: 'Estrazione beni da deposito IVA',
+  TD23: "Estrazione beni da deposito IVA con versamento dell'IVA",
+  TD24: 'Fattura differita (lett. a)',
+  TD25: 'Fattura differita (lett. b)',
+  TD26: 'Cessione di beni ammortizzabili e passaggi interni',
+  TD27: 'Fattura per autoconsumo o cessioni gratuite senza rivalsa',
+  TD28: 'Acquisti da San Marino con IVA',
+  TD29: 'Comunicazione per omessa o irregolare fatturazione',
 };
 
 export const FATTURA_PA_PAYMENT_METHODS: Record<string, string> = {

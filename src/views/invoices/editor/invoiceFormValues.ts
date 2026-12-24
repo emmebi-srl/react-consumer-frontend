@@ -71,6 +71,8 @@ export interface InvoiceFormValues {
   paymentConditionId: number | '';
   vatId: number | '';
   vatNatureTypeId: number | '';
+  /** RiferimentoNormativo: empty for the default of the nature. */
+  legalReference: string;
   bank: InvoiceBankValues | null;
   iban: string;
   isOurBank: boolean;
@@ -185,7 +187,7 @@ export const parseDecimal = (value: string) => {
 
 const toInputNumber = (value?: number | null) => (value === null || value === undefined ? '' : String(value));
 
-const toDateInput = (unix?: number | null) =>
+export const toDateInput = (unix?: number | null) =>
   unix ? format(getDateByUnixtimestamp({ unixTimestamp: unix }), 'yyyy-MM-dd') : '';
 
 /** Text rows (notes, references to documents) have no price nor VAT on the invoice. */
@@ -279,6 +281,7 @@ export const newInvoiceValues = (defaults: InvoiceEditorDefaults): InvoiceFormVa
   paymentConditionId: defaults.defaultPaymentConditionId,
   vatId: defaults.defaultVatId ?? '',
   vatNatureTypeId: '',
+  legalReference: '',
   bank: defaults.companyBank
     ? {
         id: defaults.companyBank.id,
@@ -322,6 +325,7 @@ export const fromInvoice = (invoice: Invoice): InvoiceFormValues => ({
   paymentConditionId: invoice.paymentConditionId,
   vatId: invoice.vatId ?? '',
   vatNatureTypeId: invoice.vatNatureTypeId ?? '',
+  legalReference: invoice.legalReference ?? '',
   bank: invoice.bankId
     ? { id: invoice.bankId, name: invoice.bankName ?? '', abi: invoice.abi ?? '', cab: invoice.cab ?? '' }
     : null,
@@ -360,6 +364,7 @@ export const toSaveRequest = (values: InvoiceFormValues): InvoiceSaveRequest => 
   paymentConditionId: values.paymentConditionId === '' ? 0 : values.paymentConditionId,
   vatId: values.vatId === '' ? 0 : values.vatId,
   vatNatureTypeId: values.vatNatureTypeId === '' ? null : values.vatNatureTypeId,
+  legalReference: values.legalReference.trim() || null,
   bankId: values.bank?.id ?? 0,
   iban: values.iban.trim(),
   abi: values.bank?.abi ?? '',

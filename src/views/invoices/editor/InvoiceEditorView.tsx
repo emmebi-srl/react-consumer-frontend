@@ -41,6 +41,7 @@ import {
   noteRow,
   toSaveRequest,
 } from './invoiceFormValues';
+import { getVatNote } from './legalReferences';
 
 const invoiceLink = (invoice: { year: number; id: number }) =>
   RouteConfig.InvoiceDetail.buildLink({ year: String(invoice.year), invoiceId: String(invoice.id) });
@@ -103,12 +104,12 @@ const InvoiceEditorView = () => {
     const rows = [...values.rows];
     const vat = lookups?.vatTypes.find((item) => item.id === values.vatId);
     const nature = lookups?.vatNatureTypes.find((item) => item.id === values.vatNatureTypeId);
+    const vatNote = vat && getVatNote(vat, lookups?.vatTypeNotes ?? [], values.invoiceDate);
     if (nature?.invoiceNote?.trim()) {
       if (await confirm('Nota IVA', `Aggiungere la nota della natura IVA ${nature.name}?`))
         rows.push(noteRow(nature.invoiceNote));
-    } else if (vat?.description?.trim()) {
-      if (await confirm('Nota IVA', `Aggiungere la nota dell'IVA ${vat.name ?? ''}?`))
-        rows.push(noteRow(vat.description));
+    } else if (vat && vatNote?.trim()) {
+      if (await confirm('Nota IVA', `Aggiungere la nota dell'IVA ${vat.name ?? ''}?`)) rows.push(noteRow(vatNote));
     }
     if (values.customer) {
       try {
