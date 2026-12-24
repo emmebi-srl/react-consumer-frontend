@@ -83,6 +83,23 @@ export interface VatNatureType {
   isEnabled: boolean;
 }
 
+/** RiferimentoNormativo suggested for a nature between two invoice dates (included). */
+export interface VatNatureReference {
+  eInvoiceCode: string;
+  text: string;
+  startDate: number;
+  endDate?: number | null;
+  /** Written in the XML when the invoice has no reference of its own. */
+  isDefault: boolean;
+}
+
+/** Note of a VAT type for the invoices dated up to endDate (included). */
+export interface VatTypeNote {
+  vatId: number;
+  endDate: number;
+  description: string;
+}
+
 export interface InvoiceSystemType {
   id: number;
   name: string;
@@ -94,6 +111,8 @@ export interface InvoiceLookups {
   causals: InvoiceCausal[];
   vatTypes: VatType[];
   vatNatureTypes: VatNatureType[];
+  vatNatureReferences: VatNatureReference[];
+  vatTypeNotes: VatTypeNote[];
   paymentConditions: PaymentCondition[];
   interventionTypes: InterventionType[];
   systemTypes: InvoiceSystemType[];
@@ -190,6 +209,7 @@ export interface Invoice {
   vat?: VatType | null;
   vatNatureTypeId?: number | null;
   vatNatureType?: VatNatureType | null;
+  legalReference?: string | null;
   bankId: number;
   bankName?: string | null;
   iban?: string | null;
@@ -297,6 +317,7 @@ export interface InvoiceSaveRequest {
   paymentConditionId: number;
   vatId: number;
   vatNatureTypeId: number | null;
+  legalReference: string | null;
   bankId: number;
   iban: string;
   abi: string;

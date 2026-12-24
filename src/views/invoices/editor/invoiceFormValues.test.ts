@@ -45,6 +45,7 @@ const values = (patch: Partial<InvoiceFormValues>): InvoiceFormValues => ({
   paymentConditionId: 121,
   vatId: 28,
   vatNatureTypeId: '',
+  legalReference: '',
   bank: null,
   iban: '',
   isOurBank: false,
