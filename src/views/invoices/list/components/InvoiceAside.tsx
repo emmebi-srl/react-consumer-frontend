@@ -177,6 +177,7 @@ const InvoiceDetails: React.FC<{ invoice: Invoice }> = ({ invoice }) => {
             .filter(Boolean)
             .join(' · ')}
         />
+        <DetailRow label="Riferimento normativo" value={invoice.legalReference} />
         <DetailRow label="Banca" value={[invoice.bankName, invoice.iban].filter(Boolean).join(' · ')} />
         <DetailRow
           label="Studi di settore"
