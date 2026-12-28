@@ -39,6 +39,9 @@ const InterventionsNearby = asyncComponent(() => import('../views/interventions/
 const CustomerList = asyncComponent(() => import('../views/customers/list/CustomerListView'));
 const CustomerDetail = asyncComponent(() => import('../views/customers/detail/CustomerDetailView'));
 const CustomerNew = asyncComponent(() => import('../views/customers/new/CustomerNewView'));
+const SupplierList = asyncComponent(() => import('../views/suppliers/list/SupplierListView'));
+const SupplierDetail = asyncComponent(() => import('../views/suppliers/detail/SupplierDetailView'));
+const SupplierNew = asyncComponent(() => import('../views/suppliers/new/SupplierNewView'));
 const SystemList = asyncComponent(() => import('../views/systems/list/SystemListView'));
 const ProductList = asyncComponent(() => import('../views/products/list/ProductListView'));
 const ProductDetail = asyncComponent(() => import('../views/products/detail/ProductDetailView'));
@@ -226,6 +229,30 @@ const routes: RouteObject[] = [
             element: (
               <ModuleGuard moduleId={AriesModule.Customers}>
                 <CustomerDetail />
+              </ModuleGuard>
+            ),
+          },
+          {
+            path: RouteConfig.SupplierList.template,
+            element: (
+              <ModuleGuard moduleId={AriesModule.Suppliers}>
+                <SupplierList />
+              </ModuleGuard>
+            ),
+          },
+          {
+            path: RouteConfig.SupplierNew.template,
+            element: (
+              <ModuleGuard moduleId={AriesModule.Suppliers}>
+                <SupplierNew />
+              </ModuleGuard>
+            ),
+          },
+          {
+            path: RouteConfig.SupplierDetail.template,
+            element: (
+              <ModuleGuard moduleId={AriesModule.Suppliers}>
+                <SupplierDetail />
               </ModuleGuard>
             ),
           },

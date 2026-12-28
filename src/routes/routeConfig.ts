@@ -49,6 +49,9 @@ export const RouteConfig = {
   CustomerList: defineRoute('customers'),
   CustomerNew: defineRoute('customers/new'),
   CustomerDetail: defineRoute('customers/:customerId'),
+  SupplierList: defineRoute('suppliers'),
+  SupplierNew: defineRoute('suppliers/new'),
+  SupplierDetail: defineRoute('suppliers/:supplierId'),
   SystemList: defineRoute('systems'),
   ProductList: defineRoute('products'),
   ProductNew: defineRoute('products/new'),
@@ -92,6 +95,4 @@ export const RouteConfig = {
   SupplierInvoicePayments: defineRoute('supplier-invoice-payments'),
   SupplierInvoiceDetail: defineRoute('supplier-invoices/:year/:invoiceId'),
   SupplierInvoicePeriodicConfigurationList: defineRoute('supplier-invoices/periodic-configurations'),
-  SupplierList: defineRoute('suppliers'),
-  SupplierDetail: defineRoute('suppliers/:supplierId'),
 };

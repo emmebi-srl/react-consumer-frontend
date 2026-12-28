@@ -25,6 +25,7 @@ import UnfoldMore from '@mui/icons-material/UnfoldMore';
 import DashboardOutlined from '@mui/icons-material/DashboardOutlined';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
+import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
 import HomeWorkOutlined from '@mui/icons-material/HomeWorkOutlined';
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
 import RequestQuoteOutlined from '@mui/icons-material/RequestQuoteOutlined';
@@ -98,6 +99,12 @@ const sections: SidebarSection[] = [
         path: RouteConfig.CustomerList.buildLink(),
         icon: <PeopleOutlined />,
         moduleId: AriesModule.Customers,
+      },
+      {
+        label: 'Fornitori',
+        path: RouteConfig.SupplierList.buildLink(),
+        icon: <StorefrontOutlined />,
+        moduleId: AriesModule.Suppliers,
       },
       {
         label: 'Impianti',
