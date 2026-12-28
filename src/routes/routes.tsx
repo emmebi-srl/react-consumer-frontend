@@ -57,6 +57,8 @@ const ReportGroupListView = asyncComponent(() => import('../views/report-groups/
 const DdtListView = asyncComponent(() => import('../views/ddts/list/DdtListView'));
 const DdtEditorView = asyncComponent(() => import('../views/ddts/editor/DdtEditorView'));
 const DdtSettingsView = asyncComponent(() => import('../views/ddts/settings/DdtSettingsView'));
+const ReceivedDdtListView = asyncComponent(() => import('../views/received-ddts/list/ReceivedDdtListView'));
+const ReceivedDdtEditorView = asyncComponent(() => import('../views/received-ddts/editor/ReceivedDdtEditorView'));
 const InvoiceListView = asyncComponent(() => import('../views/invoices/list/InvoiceListView'));
 const InvoiceEditorView = asyncComponent(() => import('../views/invoices/editor/InvoiceEditorView'));
 const InvoicePaymentsView = asyncComponent(() => import('../views/invoices/payments/InvoicePaymentsView'));
@@ -369,6 +371,30 @@ const routes: RouteObject[] = [
             element: (
               <ModuleGuard moduleId={AriesModule.Ddts}>
                 <DdtEditorView />
+              </ModuleGuard>
+            ),
+          },
+          {
+            path: RouteConfig.ReceivedDdtList.template,
+            element: (
+              <ModuleGuard moduleId={AriesModule.ReceivedDdts}>
+                <ReceivedDdtListView />
+              </ModuleGuard>
+            ),
+          },
+          {
+            path: RouteConfig.ReceivedDdtNew.template,
+            element: (
+              <ModuleGuard moduleId={AriesModule.ReceivedDdts}>
+                <ReceivedDdtEditorView />
+              </ModuleGuard>
+            ),
+          },
+          {
+            path: RouteConfig.ReceivedDdtDetail.template,
+            element: (
+              <ModuleGuard moduleId={AriesModule.ReceivedDdts}>
+                <ReceivedDdtEditorView />
               </ModuleGuard>
             ),
           },
