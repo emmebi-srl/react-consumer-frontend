@@ -31,6 +31,7 @@ import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
 import RequestQuoteOutlined from '@mui/icons-material/RequestQuoteOutlined';
 import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
 import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined';
+import MoveToInboxOutlined from '@mui/icons-material/MoveToInboxOutlined';
 import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined';
@@ -146,6 +147,12 @@ const sections: SidebarSection[] = [
         path: RouteConfig.DdtList.buildLink(),
         icon: <LocalShippingOutlined />,
         moduleId: AriesModule.Ddts,
+      },
+      {
+        label: 'DDT Ricevuti',
+        path: RouteConfig.ReceivedDdtList.buildLink(),
+        icon: <MoveToInboxOutlined />,
+        moduleId: AriesModule.ReceivedDdts,
       },
       {
         label: 'Fatture',
