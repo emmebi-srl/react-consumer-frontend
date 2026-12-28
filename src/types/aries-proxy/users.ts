@@ -126,6 +126,7 @@ export const AriesModule = {
   Systems: 10,
   SupplierInvoices: 12,
   Tickets: 13,
+  ReceivedDdts: 17,
   Emails: 22,
   Settings: 47,
 } as const;

@@ -318,7 +318,7 @@ When extending system subscription flows:
 
 ## Notes For DDT List Work
 
-- `RouteConfig.DdtList` (`ddts`, `src/views/ddts/list`) is the read-only list of the Delphi `UFDDTs` screen, with the same `View + state + Bar + TableHeading` structure as the supplier invoices: server-side search on `GET ddt` / `ddt/metadata`, infinite scroll. Received DDTs (`ddt_ricevuti`, Delphi `UFReceivedDDTs`) are not included.
+- `RouteConfig.DdtList` (`ddts`, `src/views/ddts/list`) is the read-only list of the Delphi `UFDDTs` screen, with the same `View + state + Bar + TableHeading` structure as the supplier invoices: server-side search on `GET ddt` / `ddt/metadata`, infinite scroll. Received DDTs have their own pages, see below.
 - A click on a row opens `DdtAside` (read-only summary from `ddt/{year}/{id}` with the detail includes, plus Modifica / PDF / Email / Elimina), a double click opens the editor, Cmd/Ctrl+click and middle-click open the editor in a new tab. The selection id is `year:id` (`toDdtSelectionId` / `parseDdtSelectionId` in `state.ts`). "Email" works like "Invia" of the Delphi list: `EmailComposeModal` with `initialFiles` (the PDF), `initialSubject` "Invio DDT n<id> <year>" and `initialTo` = email of the customer main contact (none for suppliers: there is no web API for supplier contacts). Delphi also proposes the administration contact (figura 19/23): not done, because the `contacts` include returns the figure name, not its id.
 - A DDT goes to a customer or to a supplier: use `supplierName` / `supplierDestination` when `supplierId` is set, `customerName` / `destination` otherwise. The key is `year` + `id`.
 - `causalId` is a short text code, not a number. The status color is a raw Delphi color: use `DelphiColorChip`.
@@ -326,6 +326,17 @@ When extending system subscription flows:
 - Editor: `RouteConfig.DdtNew` / `RouteConfig.DdtDetail` (`ddts/:year/:ddtId`) render `src/views/ddts/editor/DdtEditorView.tsx`, one React Hook Form with `FormProvider`; the conversions are in `ddtFormValues.ts` (tested). Changing the number, or a date in another year, renumbers the DDT after a confirmation and the page moves to the new URL. Note rows written by Delphi can be RTF: the original value is sent back when the text didn't change. The rows are always sent: the server rewrites them and recomputes the job link. Product rows with a depot move the stock through the database triggers on save. Prices need `canPrices`, totals `canTotals`, PDF `canPrint`, delete `canDelete`.
 - Editor cards: `DdtJobCard` (job lot of the customer; the rows card then shows the economy column and the remaining quantity of `ddt/job-remaining`, with "Eccedenza in economia"), `DdtRowsCard` (kit components with their serial numbers, price from `product-defaults` with the customer), `DdtDocumentsCard` (report links, pick lists, "Importa materiale" from `ddt/documents`: imported rows are added with `setValue('rows', ...)` so the rows field array stays in sync; on a new DDT the first imported report with signatures becomes `signatureReport`), `DdtSignaturesCard` (saved DDTs only: driver/recipient signature from a linked report or an employee).
 - Support tables (causals, porto resa, trasporto a cura, carriers): `RouteConfig.DdtSettings` (`ddts/settings`), they need `canEdit` to change. The "aspetto" checkboxes only show the bits returned by `ddt/aspect` (codes present in the `aspetto` table).
+
+## Notes For Received DDT Work
+
+- `RouteConfig.ReceivedDdtList` (`received-ddts`, `src/views/received-ddts/list`) ports the Delphi `UFReceivedDDTs` / `UFReceivedDDTEditor` screens (table `ddt_ricevuti`, module 17, `AriesModule.ReceivedDdts`), same structure as the DDT list: list, metadata and totals of `received-ddt` get the filter state as it is. Tabs Tutti / Da fatturare (`status=to_invoice`) / Anomali (`isAnomalous`).
+- Two numbers: `number` is the one written by the sender and the main one on screen (`receivedDdtLabel`), `id`/`year` the internal key given by the server. It changes only when the date moves to another year: use the key in the save response.
+- `status` is computed by the server (`to_invoice`, `invoiced`, `closed`): labels and colors in `RECEIVED_DDT_STATUSES`. An invoiced DDT can't be deleted or closed.
+- Every choice of the editor comes from `received-ddt/lookups` and `received-ddt/sender/{type}/{id}`, not from `ddt/...`: those need the module of the issued DDTs.
+- Conversions and row totals are in `editor/receivedDdtFormValues.ts` (tested). The rows are always sent. Changing causal or depot asks whether to change the depot of the rows; the transport times exist only with a carrier.
+- Documents: only issued DDTs and supplier orders are edited (`isEditableDocument`), the supplier invoice and the jobs are shown. Unlinking one also removes its rows (`isRowOfDocument`).
+- The PDF is not generated: it is the scan, attached by the user (`received-ddt/{year}/{id}/pdf`). On a new DDT `useCreateReceivedDdt` uploads it after the insert; a failed upload is a warning, the DDT exists. `ReceivedDdtActions` (aside and editor) has every command; it is disabled with unsaved changes, because a reload would lose them.
+- Not ported: scanner, "Genera DDT", price list update.
 
 ## Notes For Campaigns
 
@@ -370,7 +381,7 @@ When extending system subscription flows:
 - Protect the backend too (see its `AGENTS.md`): the frontend only adapts the UI and must never be the only check.
 - For single actions use `useModulePermission(moduleId)`, e.g. `permission?.canTotals`.
 
-Currently protected: customers, products, reports, DDTs, invoices, quotes, systems (also the interventions and deadlines pages, which read systems), supplier invoices, tickets, emails, company settings. Without a Delphi module, so open to every logged-in user: dashboard, AI assistant (it has its own role, see "Notes For The AI Assistant"), checklists, campaigns, WhatsApp.
+Currently protected: customers, products, reports, DDTs, received DDTs, invoices, quotes, systems (also the interventions and deadlines pages, which read systems), supplier invoices, tickets, emails, company settings. Without a Delphi module, so open to every logged-in user: dashboard, AI assistant (it has its own role, see "Notes For The AI Assistant"), checklists, campaigns, WhatsApp.
 
 Admin-only pages (Delphi "Admin" settings, role `aries_admin`): wrap the route with `AdminGuard`, set `adminOnly` on the `Sidebar` item, read it with `useIsAriesAdmin`; the backend uses `[RequireAriesAdmin]`. Currently: services settings, users management.
 
