@@ -417,3 +417,10 @@ Only opening the module is applied everywhere. The DDT and email pages read the 
 - "Invia" in the same aside (`useSendDocumentEmail`, Emails insert permission) opens the email composer with the PDF, the customer address (billing contact for invoices) and the Delphi subject, and passes the document (`EmailDocumentType`): the server marks it sent like Delphi. Internal reports of the app show "Rapporto interno" instead of "Non inviato".
 - Report groups have no detail page: link them with `buildReportGroupLink` (`report-groups?year=&id=`), which opens the aside of the list.
 - The deadline timeline cards open a menu (right click or the "⋮" button, `deadline-actions/DeadlineItemMenu`): reminder request (`DeadlineReminderModal`, Systems edit) and a closing dialog per type (periodic check done, ticket status with the Tickets permission, material replaced, SIM renewed). The mutations in `proxies/aries-proxy/deadlines.ts` invalidate the whole dashboard. `HorizontalTimeline` and `TimelineScheduler` take `onItemContextMenu`.
+
+## Notes For Supplier Work
+
+- Suppliers (`src/views/suppliers`, module `AriesModule.Suppliers`, Delphi `TFSuppliers`) mirror the customers views. `useSuppliersSearch` (`GET supplier`) is only the picker of DDTs, products and supplier invoices, open to every user: the list uses `useSupplierList` (`GET supplier/search`).
+- `PUT supplier/{id}` saves the **whole record** in one transaction: a missing field is emptied. `mainContact` and `mainDestination` are the exception, sent only when changed (`buildSupplierSaveRequest`).
+- The main contact (`isMain`, id 1) is the supplier's own phone numbers and emails: it is in the "Recapiti" fields and not in the contacts table, like Delphi.
+- Every sub-table (destinations, contacts, banks, brands, notes) uses `SupplierSubTableCard`, `SupplierEditDialog` and `useSupplierRowAction`: reuse them for a new one. All the lookups come from `supplier/lookups`.
